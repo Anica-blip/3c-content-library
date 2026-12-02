@@ -45,21 +45,6 @@
       pointer-events: none;
     }
 
-    /* ── RADIAL GLOW ── */
-    body::after {
-      content: '';
-      position: fixed;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      width: 900px; height: 900px;
-      background: radial-gradient(ellipse at center,
-        rgba(75,31,200,0.28) 0%,
-        rgba(45,13,107,0.14) 45%,
-        transparent 70%);
-      z-index: 1;
-      pointer-events: none;
-    }
-
     /* ── PAGE WRAPPER ── */
     .page {
       position: relative;
@@ -75,21 +60,17 @@
     /* ── TOP LINE ── */
     .eyebrow {
       font-family: 'Raleway', sans-serif;
-      font-weight: 300;
-      font-size: 11px;
-      letter-spacing: 0.35em;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.3em;
       text-transform: uppercase;
       color: var(--teal);
       margin-bottom: 48px;
-      opacity: 0;
-      animation: fadeUp 0.5s ease forwards 0.05s;
     }
 
     /* ── DIAMOND HIDDEN ADMIN ── */
     .diamond-wrap {
       margin-bottom: 40px;
-      opacity: 0;
-      animation: fadeUp 0.5s ease forwards 0.1s;
     }
 
     .diamond-wrap a {
@@ -102,18 +83,6 @@
       font-size: 52px;
       line-height: 1;
       display: block;
-      filter: drop-shadow(0 0 18px rgba(0,212,200,0.5));
-      animation: pulse 4s ease-in-out infinite;
-      transition: filter 0.3s;
-    }
-
-    .diamond-wrap a:hover .diamond-icon {
-      filter: drop-shadow(0 0 28px rgba(0,212,200,0.9));
-    }
-
-    @keyframes pulse {
-      0%, 100% { filter: drop-shadow(0 0 12px rgba(0,212,200,0.4)); }
-      50%       { filter: drop-shadow(0 0 24px rgba(0,212,200,0.75)); }
     }
 
     /* ── HEADLINE ── */
@@ -126,8 +95,6 @@
       line-height: 1.1;
       letter-spacing: 0.04em;
       margin-bottom: 8px;
-      opacity: 0;
-      animation: fadeUp 0.5s ease forwards 0.15s;
     }
 
     .headline span {
@@ -140,15 +107,13 @@
     /* ── TAGLINE ── */
     .tagline {
       font-family: 'Raleway', sans-serif;
-      font-weight: 500;
-      font-size: clamp(12px, 1.8vw, 16px);
-      color: var(--gold);
+      font-weight: 700;
+      font-size: clamp(13px, 2vw, 17px);
+      color: #e0bf62;
       letter-spacing: 0.22em;
       text-transform: uppercase;
       text-align: center;
       margin-bottom: 56px;
-      opacity: 0;
-      animation: fadeUp 0.5s ease forwards 0.2s;
     }
 
     /* ── DIVIDER ── */
@@ -157,27 +122,23 @@
       height: 1px;
       background: linear-gradient(90deg, transparent, var(--teal), transparent);
       margin: 0 auto 52px;
-      opacity: 0;
-      animation: fadeIn 0.5s ease forwards 0.25s;
     }
 
     /* ── BODY COPY ── */
     .copy {
       font-family: 'Open Sans', sans-serif;
-      font-weight: 300;
-      font-size: clamp(15px, 2.2vw, 18px);
-      color: var(--dim);
+      font-weight: 400;
+      font-size: clamp(16px, 2.4vw, 19px);
+      color: rgba(240,234,248,0.92);
       text-align: center;
       line-height: 1.9;
       max-width: 520px;
       margin-bottom: 24px;
-      opacity: 0;
-      animation: fadeUp 0.5s ease forwards 0.3s;
     }
 
     .copy strong {
-      color: var(--white);
-      font-weight: 600;
+      color: #ffffff;
+      font-weight: 700;
     }
 
     .copy em {
@@ -188,39 +149,34 @@
     /* ── WHISPER LINE ── */
     .whisper {
       font-family: 'Raleway', sans-serif;
-      font-weight: 400;
-      font-size: clamp(13px, 1.6vw, 15px);
-      color: rgba(240,234,248,0.35);
+      font-weight: 600;
+      font-size: clamp(14px, 1.8vw, 16px);
+      color: rgba(240,234,248,0.8);
       letter-spacing: 0.18em;
       text-align: center;
       margin-bottom: 64px;
-      opacity: 0;
-      animation: fadeUp 0.5s ease forwards 0.35s;
     }
 
     /* ── CTA BUTTON ── */
     .cta-wrap {
-      opacity: 0;
-      animation: fadeUp 0.5s ease forwards 0.4s;
       margin-bottom: 80px;
     }
 
     .btn-enter {
       display: inline-block;
       font-family: 'Open Sans', sans-serif;
-      font-weight: 600;
-      font-size: 13px;
-      letter-spacing: 0.3em;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.25em;
       text-transform: uppercase;
-      color: var(--deep);
-      background: linear-gradient(135deg, var(--teal) 0%, var(--accent) 100%);
+      color: #0a0416;
+      background: linear-gradient(135deg, #a678ff 0%, #dcbcff 100%);
       padding: 18px 52px;
       border-radius: 2px;
       text-decoration: none;
       position: relative;
       overflow: hidden;
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-      box-shadow: 0 0 32px rgba(0,212,200,0.25);
+      transition: transform 0.3s ease;
     }
 
     .btn-enter::before {
@@ -234,7 +190,6 @@
 
     .btn-enter:hover {
       transform: translateY(-2px);
-      box-shadow: 0 0 52px rgba(0,212,200,0.5);
     }
 
     .btn-enter:hover::before { opacity: 1; }
@@ -255,17 +210,15 @@
 
     .legal-links {
       font-family: 'Raleway', sans-serif;
-      font-weight: 300;
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      color: rgba(240,234,248,0.45);
+      font-weight: 500;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: rgba(240,234,248,0.8);
       text-align: center;
-      opacity: 0;
-      animation: fadeIn 0.5s ease forwards 0.45s;
     }
 
     .legal-links a {
-      color: rgba(0,212,200,0.75);
+      color: var(--teal);
       text-decoration: underline;
       padding: 4px 6px;
     }
@@ -273,35 +226,22 @@
     .legal-links a:hover { color: var(--teal); }
 
     @media (max-width: 600px) {
-      .bottom-rule { padding: 10px 16px; gap: 4px; }
+      .bottom-rule { position: relative; background: none; padding: 8px 16px 28px; gap: 6px; }
       .legal-copy { display: none; }
     }
 
     .watermark {
       font-family: 'Raleway', sans-serif;
-      font-weight: 300;
-      font-size: 11px;
-      letter-spacing: 0.12em;
-      color: rgba(201,168,76,0.5);
+      font-weight: 500;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: rgba(224,191,98,0.9);
       text-align: center;
-      opacity: 0;
-      animation: fadeIn 0.5s ease forwards 0.45s;
-    }
-
-    /* ── ANIMATIONS ── */
-    @keyframes fadeUp {
-      from { opacity:0; transform:translateY(22px); }
-      to   { opacity:1; transform:translateY(0); }
-    }
-
-    @keyframes fadeIn {
-      from { opacity:0; }
-      to   { opacity:1; }
     }
 
     /* ── MOBILE ── */
     @media (max-width: 600px) {
-      .page { padding: 48px 20px 120px; }
+      .page { padding: 48px 20px 40px; }
       .btn-enter { padding: 16px 38px; }
     }
   </style>
@@ -382,28 +322,18 @@
     }
   }
 
+  // Stars are drawn once and do not move.
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    const now = performance.now() * 0.001;
     stars.forEach(s => {
-      s.twink += s.speed;
-      const a = s.alpha * (0.5 + 0.5 * Math.sin(s.twink));
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(200,180,255,${a})`;
+      ctx.fillStyle = `rgba(200,180,255,${s.alpha * 0.8})`;
       ctx.fill();
-      // drift
-      s.x += Math.cos(s.dir) * 0.08;
-      s.y += Math.sin(s.dir) * 0.08;
-      if (s.x < 0) s.x = W;
-      if (s.x > W) s.x = 0;
-      if (s.y < 0) s.y = H;
-      if (s.y > H) s.y = 0;
     });
-    requestAnimationFrame(draw);
   }
 
-  window.addEventListener('resize', () => { resize(); initStars(160); });
+  window.addEventListener('resize', () => { resize(); initStars(160); draw(); });
   resize();
   initStars(160);
   draw();
