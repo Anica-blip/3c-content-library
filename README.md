@@ -9,17 +9,19 @@
 
 **⚠️ Intellectual Property Notice**
 This repository is open source under the MIT License — the code skeleton is free to clone and adapt.
-The 3C Thread To Success™ brand, including its name, structure, characters (Caelum, Aurion, Jan, Anica), persona system (Falcon, Panther, Wolf, Lion), philosophy, and overall ecosystem identity remains the intellectual property of the creator and is **not** included in this license.
+The 3C Thread To Success™ brand, including its name, structure, characters (Caelum, Aurion, Jan, Casey, Anica), persona system (Falcon, Panther, Wolf, Lion), philosophy, and overall ecosystem identity remains the intellectual property of the creator and is **not** included in this license.
 Commercial use of the brand or replication of the ecosystem identity is not permitted without permission.
 
 ---
 
 ## 🎭 The 3C Ecosystem
 
-This project is part of a larger system built around three core identities:
+This project is part of a larger system built around five core identities:
 
 **Aurion** → Engagement & Experience — 3C Mascot, community voice, diamond-energy guide
 **Caelum** → Structure & Direction — Chief Advisor, PR Manager, Brand Integrity Officer
+**Jan** → Clarity & Support — Writing Director, Lifeline Mentor & Anchor
+**Casey** → Story & Play — Creative Director, Lifeline Playmaker & Ace Maven
 **Anica (Founder)** → Authority & Vision — Systems Strategist, Project Architect, the Chef
 
 Together, they create a balanced environment for growth, learning, and progression.
