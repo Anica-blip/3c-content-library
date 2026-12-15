@@ -339,11 +339,12 @@
             </p>
             <ul>
                 <li>
-                    <strong>Comments</strong> (on pages that offer a comment box): your
-                    <strong>name</strong>, your <strong>comment</strong> and, only if you choose to give it,
-                    your <strong>email address</strong>. Your email address is never shown to other visitors
-                    and cannot be read by them. Only the site owner can see it. Comments appear on the page
-                    straight away, and we may remove any comment.
+                    <strong>Comments</strong> (3C Public Library): each item in the library has its own comment
+                    section, where you can leave a comment. We collect your <strong>name</strong>, your
+                    <strong>comment</strong> and, only if you choose to give it, your <strong>email address</strong>.
+                    Your comment is stored in our Supabase database and appears on that item straight away. Your
+                    email address is never shown to other visitors and cannot be read by them. Only the site owner
+                    can see it. You can ask us to delete your comment at any time, and we may remove any comment.
                 </li>
                 <li>
                     <strong>Drop In chat</strong> (Aurion Vault): the <strong>message you type</strong> and which
@@ -398,17 +399,29 @@
         <!-- 5. Data storage & third parties -->
         <section>
             <h2><span class="icon">🗄️</span> Who Handles Your Data</h2>
-            <p>These services process data on our behalf, or are contacted by your browser, when you use the site:</p>
+            <p>
+                The apps in this library, such as the library itself, quizzes and card games, were designed and
+                built by <strong>Claude (Anthropic)</strong>. <strong>GitHub, Cloudflare and Supabase</strong> are
+                part of how these apps are built and run, so we name them here to be clear about which companies
+                are involved. These services process data on our behalf, or are contacted by your browser, when
+                you use the site:
+            </p>
             <ul>
                 <li>
-                    <strong>Supabase</strong>: our database, which holds comments and the library listings.
-                    Our database is located in the EU (Stockholm).
-                    <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Supabase Privacy Policy</a>.
+                    <strong>GitHub</strong>: our apps are built and stored on GitHub, and some app pages and images
+                    are served from GitHub Pages, for example the button and emoji images shown in flipbooks and
+                    presentations. When your browser loads them, GitHub can see your IP address.
+                    <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub Privacy Statement</a>.
                 </li>
                 <li>
                     <strong>Cloudflare</strong>: hosts the website, stores the library files, and stores Drop In
                     chats and reviews. It also provides security protection.
                     <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare Privacy Policy</a>.
+                </li>
+                <li>
+                    <strong>Supabase</strong>: our database, which holds comments and the library listings.
+                    Our database is located in the EU (Stockholm).
+                    <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Supabase Privacy Policy</a>.
                 </li>
                 <li>
                     <strong>Telegram</strong>: when someone sends a Drop In message or a review, a notification
@@ -448,33 +461,16 @@
                 <a href="https://3c-innergrowth.com/privacy.html">3c-innergrowth.com/privacy.html</a>.
             </p>
             <p>
-                Some buttons on that website take you to other services. Once you click, you leave our
-                site, and that service's own privacy policy applies:
+                The 3C Community ClubHouse (3c-innergrowth.club) is also connected to the main website, and its
+                Privacy Policy is the one on
+                <a href="https://3c-innergrowth.com/privacy.html">3c-innergrowth.com</a>.
             </p>
-            <ul>
-                <li>
-                    <strong>Telegram</strong>: the link to join our Telegram chat. If you join, Telegram
-                    and the other chat members can see your Telegram profile.
-                    <a href="https://telegram.org/privacy" target="_blank" rel="noopener">Telegram Privacy Policy</a>.
-                </li>
-                <li>
-                    <strong>YouTube</strong>: our channel, run by Google.
-                    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.
-                </li>
-                <li>
-                    <strong>Blogspot</strong> (3c-innertherapy.blogspot.com): our blog, run by Google.
-                    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.
-                </li>
-                <li>
-                    <strong>The 3C Public Library</strong> (3c-public-library.org): where you can leave reviews and
-                    feedback through Drop In. It is covered by this policy, so see the sections above.
-                </li>
-                <li>
-                    <strong>The 3C Community ClubHouse</strong> (3c-innergrowth.club): our community website. It is
-                    connected to the main website, and its Privacy Policy is the one on
-                    <a href="https://3c-innergrowth.com/privacy.html">3c-innergrowth.com</a>.
-                </li>
-            </ul>
+            <p>
+                Our websites link to other websites and platforms, such as our social media accounts, our blog and
+                our Telegram community. Once you click, you leave our site, and that website's or platform's own
+                privacy policy applies. 3C Thread To Success™ creates content for the community on these platforms,
+                and each platform is responsible for the data it collects.
+            </p>
             <p>
                 We use no advertising or analytics cookies on that website. To use any of your rights
                 (see "Your Rights" below), email
@@ -486,7 +482,7 @@
         <section>
             <h2><span class="icon">🕐</span> How Long We Keep Your Data</h2>
             <ul>
-                <li><strong>Comments:</strong> kept until you ask us to delete them or we remove them.</li>
+                <li><strong>Comments:</strong> kept in our Supabase database until you ask us to delete them or we remove them.</li>
                 <li>
                     <strong>Drop In chats and reviews:</strong> kept until the site owner deletes them. A chat
                     that is deleted, or a review that is rejected, is permanently erased automatically
