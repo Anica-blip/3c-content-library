@@ -1007,7 +1007,7 @@ function showViewer(content, pdfOnlyMode) {
             <div class="comment-form">
                 <div id="commentSuccessMsg" class="comment-success" style="display: none;">✅ Thank you! Your comment has been posted successfully.</div>
                 <input type="text" id="commentAuthorName" placeholder="Your Name *" required>
-                <input type="email" id="commentAuthorEmail" placeholder="Your Email (optional, for notifications)">
+                <input type="email" id="commentAuthorEmail" placeholder="Your email (optional, only we see it, so we can reply)">
                 <textarea id="commentText" placeholder="Write your comment here... *" required></textarea>
                 <button onclick="submitComment()" id="submitCommentBtn">Post Comment</button>
             </div>
