@@ -192,7 +192,7 @@ The Cloudflare Stream player script stays external (`embed.cloudflarestream.com`
 |---|---|
 | Supabase, project "Aurion 3C Mascot" (`cgxjqsbrditbteqhdyus`, EU) | Database and admin sign-in |
 | Cloudflare | Pages, Workers, R2, KV, Zero Trust, video player |
-| GitHub | Code, deploy Action, sign-in provider |
+| GitHub | Code, sign-in provider |
 | Telegram | Notice of new chats and reviews |
 
 ## 4. Supabase
@@ -239,11 +239,13 @@ Two Workers belong to this repository. Both read the same Supabase project (`cgx
 - Owner-only routes accept calls only from `https://3c-public-library.org` and `https://www.3c-public-library.org`.
 
 **Settings it needs:**
-- No secrets. (`OWNER_EMAIL` is no longer read by the code.)
+- The code in this repository needs no secrets (it no longer reads `OWNER_EMAIL`).
 - Variables in `wrangler.toml`: `R2_PUBLIC_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the anon key is public by design).
 - R2 binding `R2_BUCKET` pointing at `3c-library-files`.
 
-**How it is deployed:** Cloudflare builds this Worker from GitHub on every push to `main` (Cloudflare dashboard, Worker `3c-library-api`, Deployments). It can also be deployed by hand with `wrangler deploy` from the local deploy folder `3c-deploy/3c-content-library`, which holds copies of `cloudflare-worker.js` and `wrangler.toml`.
+**How it is deployed:** by hand, with `wrangler deploy` from the local deploy folder `3c-deploy/3c-content-library`, which holds copies of `cloudflare-worker.js` and `wrangler.toml` (refresh both copies from the repository first). Pushing to GitHub does not deploy it.
+
+**As checked on 28.12.2026:** `3c-library-api` was last changed on 18.11.2026 and still compares the sign-in email with the `OWNER_EMAIL` secret. Keep that secret until the current code has been deployed. Cloudflare's GitHub build on this repository goes to a different Worker, `3c-content-library`.
 
 ### Worker 2: `dropin-chat` (chat, reviews, Build Kit, share previews)
 
@@ -284,8 +286,8 @@ The interactive PDF builder (repo `Anica-blip/interactive-PDF`) uses its own Wor
 
 ## 7. Deploy and Live Check
 
-- Site: Cloudflare Pages project `3c-content-library`, deployed by `.github/workflows/cloudflare-pages.yml` on every push to `main`.
-- `3c-library-api`: built by Cloudflare on every push to `main`.
+- Site: Cloudflare Pages project `3c-content-library`, deployed by Cloudflare's GitHub connection on every push to `main`. The GitHub Action `.github/workflows/cloudflare-pages.yml` also runs on push and fails (`cloudflare/pages-action` is not found).
+- `3c-library-api`: deployed by hand (see Worker 1). A push does not update it.
 - `dropin-chat`: by hand only (section 5).
 - Live check: an unsigned `DELETE https://api.3c-public-library.org/api/delete` with a file name that does not exist must answer 401.
 
@@ -318,5 +320,6 @@ The interactive PDF builder (repo `Anica-blip/interactive-PDF`) uses its own Wor
 | 28.12.2026 | A failed upload saves nothing (no file is ever written into the database); stored addresses shown after save; Vault Edit fills the thumbnail box | Champ |
 | 28.12.2026 | View counting finished (anonymous); viewer `?content=` links finished on desktop and mobile; Vault folder passwords in the admin; Privacy Policy updated | Champ |
 | 28.12.2026 | Libraries self-hosted in `js/vendor/`; Privacy Policy updated | Champ |
-| 28.12.2026 | Database write rules and Worker `3c-library-api` use `is_owner()`; observability set off | Champ |
+| 28.12.2026 | Database write rules and the Worker code use `is_owner()`; observability set off. `3c-library-api` not yet redeployed | Champ |
+| 28.12.2026 | Deployment notes corrected: neither Worker is deployed by a push, and the site is deployed by Cloudflare, not the GitHub Action | Champ |
 | 28.12.2026 | Removed unused files (`docs-archive/`, `DOC/`, old core scripts, helper and scratch files, unused packages); SETUP.md put in the standard order | Champ |

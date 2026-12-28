@@ -70,7 +70,7 @@ Aurion's Vault lives in the `/vault/` folder. It was cloned from the Public Libr
 | Libraries | PDF.js, Turn.js, jQuery, Hammer.js, jsPDF, Plyr and the Supabase client, self-hosted in `/js/vendor/` |
 | API | Cloudflare Worker `3c-library-api` at `api.3c-public-library.org` (`cloudflare-worker.js`, `wrangler.toml`) for owner-only uploads |
 | Chat, reviews, Build Kit and share previews | Cloudflare Worker `dropin-chat` with KV storage (`worker/index.js`) |
-| Hosting | Cloudflare Pages, deployed from this repository by GitHub Actions (`.github/workflows/cloudflare-pages.yml`) |
+| Hosting | Cloudflare Pages, deployed from this repository by Cloudflare's GitHub connection |
 | Admin access | Cloudflare Zero Trust, then GitHub sign-in, then an owner check against Supabase |
 | Fonts | Self-hosted in `/fonts/` (SIL Open Font License) |
 

@@ -399,7 +399,7 @@ user_interactions (one row per view)
 │
 ├── .github/
 │   └── workflows/
-│       └── cloudflare-pages.yml    # Deploys the site to Cloudflare Pages on push to main
+│       └── cloudflare-pages.yml    # GitHub Action; currently fails (the site is deployed by Cloudflare)
 │
 ├── js/vendor/                      # Self-hosted libraries, with their licences
 ├── supabase/migrations/            # Database changes, with rollbacks
@@ -1424,11 +1424,11 @@ The full description is in [SETUP.md](SETUP.md), section "Content Page Styles".
 
 | Worker | Code | Address | Purpose | Deployed by |
 |---|---|---|---|---|
-| `3c-library-api` | `cloudflare-worker.js`, `wrangler.toml` | `api.3c-public-library.org` | Owner-only uploads to R2; public file reads | Cloudflare build from GitHub on every push to `main`, or `wrangler deploy` by hand |
+| `3c-library-api` | `cloudflare-worker.js`, `wrangler.toml` | `api.3c-public-library.org` | Owner-only uploads to R2; public file reads | `wrangler deploy` by hand |
 | `dropin-chat` | `worker/index.js` | `3c-public-library.org/share/*` | Chat, reviews, Build Kit, share previews, daily purge | `wrangler deploy` by hand only |
 | `interactive-pdf-api` | other repo (`interactive-PDF`) | `api.3c-public-library.org/pdf/*` | Uploads from the interactive PDF builder | See that repository |
 
-- **Site hosting:** Cloudflare Pages project `3c-content-library`, deployed by the GitHub Action `.github/workflows/cloudflare-pages.yml` on every push to `main`.
+- **Site hosting:** Cloudflare Pages project `3c-content-library`, deployed by Cloudflare's GitHub connection on every push to `main`.
 - **Admin sign-in:** the admin side uses GitHub sign-in through Supabase. Both Workers confirm the caller is the owner before any admin action: both `3c-library-api` and `dropin-chat` ask the Supabase function `is_owner()`. No shared admin key exists.
 - **Public side:** reading the library, reading files, public chat, public reviews and share previews need no sign-in.
 - **Settings, bindings and secrets** for each Worker are listed in [SETUP.md](SETUP.md), section "Cloudflare Workers".
