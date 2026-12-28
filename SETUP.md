@@ -1,6 +1,6 @@
 # 3C Content Library - Architecture & Setup
 
-*Last updated: 18 November 2026 (Cloudflare Workers and deployment section added)*
+*Last updated: 28 December 2026 (fonts, admin Edit fixes and change log added)*
 
 ## System Architecture
 
@@ -133,6 +133,23 @@ The site has two sections that share one domain and one Supabase project: the **
 - Page display: the Main Library (`library.html`) and Aurion Vault (`vault/library-core.js`) read the folder's `displayStyle`. If it equals `collection`, the page shows the thumbnail grid; otherwise it shows the default sidebar and viewer layout.
 - Saving content: `admin-core.js` checks the target folder's `display_style`. If it is `collection`, the new item is saved to `content_series`; otherwise it is saved to the normal content table for that section.
 - Because `content_series` is shared, a series folder in either section reads its items from the same table, selected by `folder_id`.
+
+## Fonts
+
+All fonts are served from this repository, in `fonts/`. No Google Fonts are used.
+
+| Files | Used by |
+|---|---|
+| `fonts.css` with the Cinzel, Raleway and Open Sans `.woff2` files | `index.html`, `login.html` and `library.html` (through `library-skin.css`) |
+| `fonts/fontawesome.css` and `fonts/fa-solid-900.woff2` (Font Awesome Free 6.4.0, solid icons only) | `flipbook-viewer.html`, `presentation-viewer.html`, `interactive-pdf-viewer.html` |
+
+An icon from another Font Awesome set (regular or brands) needs that set's font file added to `fonts/` first.
+
+## Editing Content in the Admin
+
+- Editing a Default item or a series item shows its stored thumbnail address in **or paste existing thumbnail URL**. Keep it, or paste another address to reuse an existing file without a new upload.
+- The box clears after each save.
+- Editing a Vault item from the Vault list does not fill the box (open point).
 
 ## Setup Instructions
 
@@ -276,3 +293,12 @@ The interactive PDF builder (repo `Anica-blip/interactive-PDF`) uses its own Wor
 - **Landing pages**: Do NOT add containers in sidebars (unless specifically required)
 - **Content viewing**: Hide sidebar when `view=pdf-only` or `view=flipbook-only`
 - **Clean interface**: Minimal clutter, focus on content
+
+## Change Log
+
+| Date | Change | By |
+|---|---|---|
+| 28.12.2026 | Folder slider: up/down arrows now work in Default folders and were added to series folders; slider buttons are symbols only | Champ |
+| 28.12.2026 | Series Edit shows the thumbnail address. Fixed: a Default or Vault item edited straight after a series Edit failed to save | Champ |
+| 28.12.2026 | Font Awesome moved from cdnjs to `fonts/` in the three desktop viewers | Champ |
+| 28.12.2026 | Removed `.github/README.md` (it hid the main README) and an outdated sentence in `admin.html` | Champ |

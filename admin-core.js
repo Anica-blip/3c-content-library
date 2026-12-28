@@ -1031,6 +1031,7 @@ function editContent(contentId) {
     
     // Switch to edit mode
     document.getElementById('editMode').value = 'true';
+    editingSeriesContent = false; // a Default item, even straight after a series Edit
     document.getElementById('contentId').value = content.id;
     document.getElementById('contentFormTitle').textContent = '✏️ Edit Content';
     document.getElementById('saveButton').textContent = '💾 Update Content';
@@ -1088,8 +1089,10 @@ async function deleteContent(contentId) {
 
 async function moveContentUp(contentId) {
     try {
+        const folderId = allContent.find(c => c.id === contentId)?.folder_id;
         await supabaseClient.moveContentUp(contentId);
         await loadContent();
+        if (folderId) openFolderSidebar(folderId);
     } catch (error) {
         showAlert('error', 'Error moving content: ' + error.message);
     }
@@ -1097,8 +1100,10 @@ async function moveContentUp(contentId) {
 
 async function moveContentDown(contentId) {
     try {
+        const folderId = allContent.find(c => c.id === contentId)?.folder_id;
         await supabaseClient.moveContentDown(contentId);
         await loadContent();
+        if (folderId) openFolderSidebar(folderId);
     } catch (error) {
         showAlert('error', 'Error moving content: ' + error.message);
     }
@@ -1425,7 +1430,7 @@ async function openVaultFolderSidebar(folderId) {
                     pdf: '📄', video: '🎥', image: '🖼️', audio: '🎵',
                     gif: '🎞️', flipbook: '📖', presentation: '📊', other: '📎'
                 };
-                items.forEach(item => {
+                items.forEach((item, index) => {
                     const icon = iconMap[item.type] || iconMap.other;
                     const thumbnailHtml = item.thumbnail_url
                         ? `<img src="${item.thumbnail_url}" style="width:100%; max-width:150px; height:auto; border-radius:8px; object-fit:cover;" alt="Thumbnail">`
@@ -1440,8 +1445,10 @@ async function openVaultFolderSidebar(folderId) {
                                 ${item.description ? `<div class="content-meta">${escapeHtml(item.description)}</div>` : ''}
                             </div>
                             <div class="content-actions">
-                                <button onclick="editSeriesContentItem('${item.id}', '${folderId}')">Edit</button>
-                                <button class="delete" onclick="deleteSeriesContentItem('${item.id}', '${folderId}')">Delete</button>
+                                <button title="Edit" onclick="editSeriesContentItem('${item.id}', '${folderId}')">✏️</button>
+                                ${index > 0 ? `<button title="Move up" onclick="moveSeriesContent('${item.id}', '${folderId}', -1, true)">↑</button>` : ''}
+                                ${index < items.length - 1 ? `<button title="Move down" onclick="moveSeriesContent('${item.id}', '${folderId}', 1, true)">↓</button>` : ''}
+                                <button title="Delete" class="delete" onclick="deleteSeriesContentItem('${item.id}', '${folderId}')">🗑️</button>
                             </div>
                         </div>
                     `;
@@ -1484,8 +1491,8 @@ async function openVaultFolderSidebar(folderId) {
                             </div>
                             <div class="content-actions">
                                 <button onclick="moveVaultContentToSeries('${item.id}', '${folderId}')" style="background:linear-gradient(135deg,#00d4c8,#00a89e); color:#0a0416; font-weight:600;">→ Move to Collection</button>
-                                <button onclick="editVaultContent('${item.id}')">Edit</button>
-                                <button class="delete" onclick="deleteVaultContent('${item.id}', '${folderId}')">Delete</button>
+                                <button title="Edit" onclick="editVaultContent('${item.id}')">✏️</button>
+                                <button title="Delete" class="delete" onclick="deleteVaultContent('${item.id}', '${folderId}')">🗑️</button>
                             </div>
                         </div>
                     `;
@@ -1585,10 +1592,10 @@ async function openVaultFolderSidebar(folderId) {
                             ${viewLink}
                         </div>
                         <div class="content-actions">
-                            ${canMoveUp   ? `<button onclick="moveVaultContentUp('${item.id}', '${folderId}')">↑</button>` : ''}
-                            ${canMoveDown ? `<button onclick="moveVaultContentDown('${item.id}', '${folderId}')">↓</button>` : ''}
-                            <button onclick="editVaultContent('${item.id}')">Edit</button>
-                            <button class="delete" onclick="deleteVaultContent('${item.id}', '${folderId}')">Delete</button>
+                            <button title="Edit" onclick="editVaultContent('${item.id}')">✏️</button>
+                            ${canMoveUp   ? `<button title="Move up" onclick="moveVaultContentUp('${item.id}', '${folderId}')">↑</button>` : ''}
+                            ${canMoveDown ? `<button title="Move down" onclick="moveVaultContentDown('${item.id}', '${folderId}')">↓</button>` : ''}
+                            <button title="Delete" class="delete" onclick="deleteVaultContent('${item.id}', '${folderId}')">🗑️</button>
                         </div>
                     </div>
                 `;
@@ -1662,6 +1669,32 @@ async function moveVaultContentDown(contentId, folderId) {
     }
 }
 
+// ==================== SERIES CONTENT — REORDER ====================
+// step -1 moves the item up, 1 moves it down
+async function moveSeriesContent(contentId, folderId, step, isVault) {
+    try {
+        const client = isVault ? vaultClient : supabaseClient;
+        const items = isVault
+            ? await vaultClient.getContentSeries(folderId)
+            : await supabaseClient.getContentPublicSeries(folderId);
+        const index = items.findIndex(i => i.id === contentId);
+        const other = items[index + step];
+        if (index < 0 || !other) return;
+
+        await client.updateSeriesContent(contentId, { display_order: other.display_order });
+        await client.updateSeriesContent(other.id,  { display_order: items[index].display_order });
+
+        if (isVault) {
+            openVaultFolderSidebar(folderId);
+        } else {
+            await loadContent();
+            openFolderSidebar(folderId);
+        }
+    } catch (e) {
+        showAlert('error', 'Error reordering: ' + e.message);
+    }
+}
+
 // ==================== SERIES CONTENT — EDIT / DELETE ====================
 function editSeriesContentItem(contentId, folderId) {
     // Check library's in-memory series content first (already loaded),
@@ -1696,6 +1729,11 @@ function editSeriesContentItem(contentId, folderId) {
 
         currentFile = null;
         currentThumbnail = null;
+        currentThumbnailUrl = null;
+
+        // Show the stored thumbnail address, as editContent does
+        const thumbUrlInput = document.getElementById('thumbnailUrlInput');
+        if (thumbUrlInput) thumbUrlInput.value = item.thumbnail_url || '';
 
         if (item.thumbnail_url) {
             const preview = document.getElementById('thumbnailPreview');
@@ -1823,6 +1861,7 @@ function editVaultContent(contentId) {
 
         // Populate content form — same pattern as library editContent
         document.getElementById('editMode').value = 'true';
+        editingSeriesContent = false; // a Vault item, even straight after a series Edit
         document.getElementById('contentId').value = item.id;
         document.getElementById('contentFormTitle').textContent = '✏️ Edit Vault Content';
         document.getElementById('saveButton').textContent = '💾 Update Content';
@@ -1917,7 +1956,7 @@ function openFolderSidebar(folderId) {
         if (seriesItems.length === 0) {
             contentHtml += '<p style="color: #999; font-size: 13px;">No content yet. Add some using the form above.</p>';
         } else {
-            seriesItems.forEach(item => {
+            seriesItems.forEach((item, index) => {
                 const thumb = item.thumbnail_url
                     ? `<img src="${item.thumbnail_url}" style="width: 60px; height: 80px; border-radius: 6px; object-fit: cover;" alt="">`
                     : `<div style="width: 60px; height: 80px; background: #ddd; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 24px;">🎬</div>`;
@@ -1929,7 +1968,9 @@ function openFolderSidebar(folderId) {
                             <div style="font-size: 11px; color: #999;">Type: ${item.type.toUpperCase()} | Views: ${item.view_count || 0}</div>
                         </div>
                         <div style="display: flex; gap: 6px; flex-shrink: 0;">
-                            <button onclick="editSeriesContentItem('${item.id}', '${folderId}')" style="padding: 4px 10px; font-size: 11px;">✏️</button>
+                            <button title="Edit" onclick="editSeriesContentItem('${item.id}', '${folderId}')" style="padding: 4px 10px; font-size: 11px;">✏️</button>
+                            ${index > 0 ? `<button title="Move up" onclick="moveSeriesContent('${item.id}', '${folderId}', -1, false)" style="padding: 4px 10px; font-size: 11px;">↑</button>` : ''}
+                            ${index < seriesItems.length - 1 ? `<button title="Move down" onclick="moveSeriesContent('${item.id}', '${folderId}', 1, false)" style="padding: 4px 10px; font-size: 11px;">↓</button>` : ''}
                             <button class="delete" onclick="deleteSeriesContentItem('${item.id}', '${folderId}')" style="padding: 4px 10px; font-size: 11px;">🗑️</button>
                         </div>
                     </div>
@@ -1999,10 +2040,10 @@ function openFolderSidebar(folderId) {
                         ${viewLink}
                     </div>
                     <div class="content-actions">
-                        ${canMoveUp ? `<button onclick="moveContentUp('${content.id}')">↑</button>` : ''}
-                        ${canMoveDown ? `<button onclick="moveContentDown('${content.id}')">↓</button>` : ''}
-                        <button onclick="editContent('${content.id}')">Edit</button>
-                        <button class="delete" onclick="deleteContent('${content.id}')">Delete</button>
+                        <button title="Edit" onclick="editContent('${content.id}')">✏️</button>
+                        ${canMoveUp ? `<button title="Move up" onclick="moveContentUp('${content.id}')">↑</button>` : ''}
+                        ${canMoveDown ? `<button title="Move down" onclick="moveContentDown('${content.id}')">↓</button>` : ''}
+                        <button title="Delete" class="delete" onclick="deleteContent('${content.id}')">🗑️</button>
                     </div>
                 </div>
             `;

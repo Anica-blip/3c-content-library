@@ -378,50 +378,30 @@ class SupabaseClient {
      * Move content up in order
      */
     async moveContentUp(contentId) {
-        const content = await this.getContent(contentId);
-        if (content.display_order === 0) return content;
-        
-        const tableName = await this.getContentTable(content.folder_id);
-        
-        // Get content above
-        const { data: contentAbove } = await this.client
-            .from(tableName)
-            .select('id, folder_id, display_order')
-            .eq('folder_id', content.folder_id)
-            .eq('display_order', content.display_order - 1)
-            .single();
-        
-        if (contentAbove) {
-            // Swap order indexes
-            await this.updateContent(contentId, { display_order: content.display_order - 1 }, content.folder_id);
-            await this.updateContent(contentAbove.id, { display_order: content.display_order }, content.folder_id);
-        }
-        
-        return await this.getContent(contentId);
+        return this.swapWithNeighbour(contentId, -1);
     }
 
     /**
      * Move content down in order
      */
     async moveContentDown(contentId) {
+        return this.swapWithNeighbour(contentId, 1);
+    }
+
+    /**
+     * Swap order numbers with the item above (-1) or below (1),
+     * even when there is a gap between the numbers
+     */
+    async swapWithNeighbour(contentId, step) {
         const content = await this.getContent(contentId);
-        
-        const tableName = await this.getContentTable(content.folder_id);
-        
-        // Get content below
-        const { data: contentBelow } = await this.client
-            .from(tableName)
-            .select('id, folder_id, display_order')
-            .eq('folder_id', content.folder_id)
-            .eq('display_order', content.display_order + 1)
-            .single();
-        
-        if (contentBelow) {
-            // Swap order indexes
-            await this.updateContent(contentId, { display_order: content.display_order + 1 }, content.folder_id);
-            await this.updateContent(contentBelow.id, { display_order: content.display_order }, content.folder_id);
-        }
-        
+        const items = await this.getContentByFolder(content.folder_id);
+        const index = items.findIndex(i => i.id === contentId);
+        const other = items[index + step];
+        if (index < 0 || !other) return content;
+
+        await this.updateContent(contentId, { display_order: other.display_order }, content.folder_id);
+        await this.updateContent(other.id, { display_order: items[index].display_order }, content.folder_id);
+
         return await this.getContent(contentId);
     }
 

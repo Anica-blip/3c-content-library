@@ -767,6 +767,22 @@ details[open] summary span {
     background: rgba(139, 92, 246, 0.6);
 }
 
+/* Folder slider: item buttons stay on the right at every screen width */
+.folder-sidebar .content-card {
+    flex-direction: row;
+    align-items: center;
+}
+
+.folder-sidebar .content-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.folder-sidebar .content-actions {
+    width: auto;
+    margin-left: auto;
+}
+
 /* Subfolder cards in sidebar */
 .subfolder-card:hover {
     background: rgba(50, 50, 50, 0.7) !important;
