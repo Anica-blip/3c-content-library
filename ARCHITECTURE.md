@@ -1,7 +1,7 @@
 # 3C Content Library - Architecture Documentation
 
 **Version:** 3.1  
-**Last Updated:** November 18, 2026  
+**Last Updated:** December 28, 2026  
 **Purpose:** Comprehensive reference for understanding the complete 3C Content Library system architecture
 
 ---
@@ -226,7 +226,7 @@ folders (Root & Sub-folders)
     └─→ content_private (Private content items)
 
 folder_passwords (Password protection for private folders)
-user_interactions (Analytics tracking)
+user_interactions (one row per view)
 ```
 
 ---
@@ -282,7 +282,7 @@ user_interactions (Analytics tracking)
 | `file_size` | BIGINT | File size in bytes | For display |
 | `project_json` | TEXT | Flipbook JSON data | For interactive flipbooks |
 | `display_order` | INTEGER | Sort order | For ordering content |
-| `view_count` | INTEGER | View counter | Analytics |
+| `view_count` | INTEGER | View counter | Counted once per tab by `increment_view_count` |
 | `metadata` | JSONB | Additional metadata | Flexible storage |
 
 **Important Notes:**
@@ -312,8 +312,7 @@ user_interactions (Analytics tracking)
 |--------|------|-------------|
 | `id` | UUID | Primary key |
 | `folder_id` | UUID | References `folders.id` |
-| `password_hash` | TEXT | Hashed password |
-| `password_plain` | TEXT | Plain text (for admin view) |
+| `password_hash` | TEXT | Hashed password (bcrypt). No plain text is stored |
 | `user_identifier` | TEXT | Email or name |
 | `expires_at` | TIMESTAMP | Optional expiration |
 | `is_active` | BOOLEAN | Active status |
@@ -370,12 +369,10 @@ user_interactions (Analytics tracking)
 ├── login.html                      # GitHub sign-in page for the admin side
 ├── auth-guard.js                   # Owner check that protects admin.html
 │
-├── library-core.js                 # Public library logic
-├── private-library-core.js         # Private library logic
 ├── admin-core.js                   # Admin panel logic
 ├── supabase-client.js              # Supabase API wrapper
 ├── config.js                       # Configuration (Supabase keys)
-├── password-utils.js               # Password hashing utilities
+├── password-utils.js               # Which private folders this tab has opened
 ├── r2-storage.js                   # R2 upload module used by the admin panel
 │
 ├── flipbook-viewer.html / .js      # Flipbook viewer (desktop)
@@ -404,17 +401,16 @@ user_interactions (Analytics tracking)
 │   └── workflows/
 │       └── cloudflare-pages.yml    # Deploys the site to Cloudflare Pages on push to main
 │
-├── DOC/VIDEO_FIXES.md              # Flipbook video fixes documentation
-├── docs-archive/                   # Older guides, kept for reference
-├── README.md, SETUP.md, ARCHITECTURE.md, FLIPBOOK-SYSTEM.md, LEGAL_DISCLAIMER.md
-└── debug.html, fix-all-urls.html, start-server.sh, temp_subfolder_code.txt   # helper and scratch files
+├── js/vendor/                      # Self-hosted libraries, with their licences
+├── supabase/migrations/            # Database changes, with rollbacks
+└── README.md, SETUP.md, ARCHITECTURE.md, FLIPBOOK-SYSTEM.md, LEGAL_DISCLAIMER.md
 ```
 
 ---
 
 ## Key Components
 
-### 1. Library Core (`library-core.js`)
+### 1. Library page logic (inside `library.html` and `private-library.html`)
 
 **Functions:**
 
@@ -733,8 +729,7 @@ if (folderSlug || contentSlug || contentUrl) {
 │  ┌──────▼─────────────────▼──────────────────▼───────┐     │
 │  │           JAVASCRIPT CORE LOGIC                   │     │
 │  │  • admin-core.js                                  │     │
-│  │  • library-core.js                                │     │
-│  │  • private-library-core.js                        │     │
+│  │  • library.html                                     │     │
 │  │  • supabase-client.js                             │     │
 │  └──────────────────────┬────────────────────────────┘     │
 │                         │                                  │
@@ -1434,7 +1429,7 @@ The full description is in [SETUP.md](SETUP.md), section "Content Page Styles".
 | `interactive-pdf-api` | other repo (`interactive-PDF`) | `api.3c-public-library.org/pdf/*` | Uploads from the interactive PDF builder | See that repository |
 
 - **Site hosting:** Cloudflare Pages project `3c-content-library`, deployed by the GitHub Action `.github/workflows/cloudflare-pages.yml` on every push to `main`.
-- **Admin sign-in:** the admin side uses GitHub sign-in through Supabase. Both Workers confirm the caller is the owner before any admin action: `3c-library-api` compares the sign-in email with its secret `OWNER_EMAIL`, and `dropin-chat` asks the Supabase function `is_owner()`. No shared admin key exists.
+- **Admin sign-in:** the admin side uses GitHub sign-in through Supabase. Both Workers confirm the caller is the owner before any admin action: both `3c-library-api` and `dropin-chat` ask the Supabase function `is_owner()`. No shared admin key exists.
 - **Public side:** reading the library, reading files, public chat, public reviews and share previews need no sign-in.
 - **Settings, bindings and secrets** for each Worker are listed in [SETUP.md](SETUP.md), section "Cloudflare Workers".
 - **Removed in November 2026:** the duplicate Worker `3c-library-upload`, the old `worker-api.js` and the GitHub workflow `cloudflare-worker.yml`.
@@ -1480,7 +1475,6 @@ The full description is in [SETUP.md](SETUP.md), section "Content Page Styles".
 For questions or issues, refer to:
 - `README.md` - Project overview
 - `SETUP.md` - Setup, content page styles, Workers and deployment
-- `DOC/VIDEO_FIXES.md` - Flipbook video fixes
 - GitHub Issues - Bug reports
 
 ---

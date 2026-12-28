@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- 3c-content-library/library.html -->
 <html lang="en">
 <head>
     <!-- Hide everything until every stylesheet below has fully loaded
@@ -12,8 +13,8 @@
     <title>3C Public Library</title>
     <link rel="icon" type="image/png" href="favicon1.png">
     <link rel="stylesheet" href="library-skin.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="/js/vendor/supabase.min.js"></script>
+    <script src="/js/vendor/pdf.min.js"></script>
     <script src="config.js"></script>
     <script src="supabase-client.js"></script>
     <script src="password-utils.js"></script>
@@ -1486,7 +1487,7 @@
 
     <script>
         // PDF.js setup
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/vendor/pdf.worker.min.js';
 
         let library = { folders: [], content: [] };
         let currentFolder = null;
@@ -2362,6 +2363,7 @@
 
         function showViewer(content, pdfOnlyMode = false) {
             currentContent = content;
+            supabaseClient.incrementViewCount(content.id);
 
             let viewerHtml = '';
 
@@ -2679,6 +2681,7 @@
         }
 
         async function openPDFModal(pdfUrl, title, contentId = null) {
+            openPdfId = contentId;
             document.getElementById('pdfModal').classList.add('active');
             document.getElementById('pdfTitle').textContent = title;
             document.getElementById('pdfViewerContainer').innerHTML = '<p style="color: white; text-align: center;">Loading PDF...</p>';
@@ -2817,7 +2820,18 @@
             }
         }
 
+        let openPdfId = null;
+
+        // The furthest page the reader had on screen
+        function pageReached() {
+            const container = document.getElementById('pdfViewerContainer');
+            const bottom = Math.min(container.getBoundingClientRect().bottom, window.innerHeight);
+            const seen = [...container.getElementsByClassName('pdf-page')].filter(page => page.getBoundingClientRect().top < bottom).length;
+            return Math.max(seen, currentPageNum);
+        }
+
         function closePDFModal() {
+            if (pdfDoc && openPdfId) supabaseClient.updateLastPage(openPdfId, pageReached());
             document.getElementById('pdfModal').classList.remove('active');
             pdfDoc = null;
         }

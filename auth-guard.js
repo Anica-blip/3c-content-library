@@ -1,3 +1,4 @@
+// 3c-content-library/auth-guard.js
 /**
  * auth-guard.js — 3C Public Library / Aurion Vault Admin Auth Guard v1.1
  * ─────────────────────────────────────────────────────────────────────────────
@@ -8,7 +9,7 @@
  * HOW IT'S WIRED IN (admin.html):
  * These two lines sit at the very top of <head> — before ALL other scripts:
  *
- *   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+ *   <script src="/js/vendor/supabase.min.js"></script>
  *   <script src="auth-guard.js"></script>
  *
  * Nothing else on this domain (library.html, vault.html, etc.) loads this

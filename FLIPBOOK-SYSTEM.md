@@ -210,7 +210,7 @@ canvas.style.height = pageHeight + 'px';
 
 ## Reference: VIDEO_FIXES.md
 
-All fixes from `DOC/VIDEO_FIXES.md` have been applied:
+These video fixes have been applied:
 1. Z-index: 1000
 2. Purple box for videos without thumbnails
 3. IIFE closure for multiple videos

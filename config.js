@@ -1,3 +1,4 @@
+// 3c-content-library/config.js
 // Production Configuration
 // This file contains client-side configuration for the 3C Public Library
 
@@ -33,7 +34,6 @@ const CONFIG = {
     
     // Feature Flags
     features: {
-        useCloudflareR2: true,          // Enable R2 uploads
         enableSupabaseSync: true,        // Enable Supabase sync
     }
 };

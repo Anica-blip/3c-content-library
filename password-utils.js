@@ -1,3 +1,4 @@
+// 3c-content-library/password-utils.js
 /**
  * Password Utilities for Private Folder Access
  * Simple password generation and validation
@@ -29,32 +30,6 @@ const PasswordUtils = {
     },
 
     /**
-     * Simple hash function (for demo - use bcrypt in production)
-     * @param {string} password - Plain text password
-     * @returns {string} Hashed password
-     */
-    async hashPassword(password) {
-        // For demo purposes, we'll use a simple hash
-        // In production, use bcrypt or similar on the server side
-        const encoder = new TextEncoder();
-        const data = encoder.encode(password);
-        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    },
-
-    /**
-     * Verify password against hash
-     * @param {string} password - Plain text password to verify
-     * @param {string} hash - Stored hash
-     * @returns {Promise<boolean>} True if password matches
-     */
-    async verifyPassword(password, hash) {
-        const passwordHash = await this.hashPassword(password);
-        return passwordHash === hash;
-    },
-
-    /**
      * Store password access in session
      * @param {string} folderId - Folder ID
      */
@@ -81,6 +56,7 @@ const PasswordUtils = {
      */
     clearAccess() {
         sessionStorage.removeItem('folderAccess');
+        Object.keys(sessionStorage).filter(k => k.startsWith('folderItems:')).forEach(k => sessionStorage.removeItem(k));
     }
 };
 

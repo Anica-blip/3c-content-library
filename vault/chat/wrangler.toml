@@ -1,3 +1,4 @@
+# 3c-content-library/vault/chat/wrangler.toml
 name = "dropin-chat"
 main = "index.js"
 compatibility_date = "2024-01-01"
@@ -28,3 +29,7 @@ bucket_name = "3c-library-files"
 
 [triggers]
 crons = ["0 14 * * *"]
+
+# Observability stays off (3C Cooking Lab Standard)
+[observability]
+enabled = false

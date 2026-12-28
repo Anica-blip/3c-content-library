@@ -1,3 +1,4 @@
+# 3c-content-library/wrangler.toml
 # Cloudflare Worker Configuration for 3C Library
 # This file tells Cloudflare how to deploy your worker from GitHub
 
@@ -16,8 +17,7 @@ bucket_name = "3c-library-files"
 [vars]
 R2_PUBLIC_URL = "https://files.3c-public-library.org"
 # Public Supabase details (the anon key is meant to be public, same as config.js).
-# Used only to check the admin sign-in. The owner email is NOT stored here:
-# set it once with:  wrangler secret put OWNER_EMAIL
+# Used only to ask Supabase whether the signed-in caller is the owner.
 SUPABASE_URL = "https://cgxjqsbrditbteqhdyus.supabase.co"
 SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNneGpxc2JyZGl0YnRlcWhkeXVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTExMTY1ODEsImV4cCI6MjA2NjY5MjU4MX0.xUDy5ic-r52kmRtocdcW8Np9-lczjMZ6YKPXc03rIG4"
 
@@ -29,3 +29,7 @@ zone_id = ""
 # Build Configuration
 [build]
 command = ""
+
+# Observability stays off (3C Cooking Lab Standard)
+[observability]
+enabled = false

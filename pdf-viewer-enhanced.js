@@ -1,3 +1,4 @@
+// 3c-content-library/pdf-viewer-enhanced.js
 /**
  * Enhanced PDF Viewer with Link Detection
  * Designed & built with ❤️ by Claude (Anthropic) × Chef Anica · 3C Thread To Success Cooking Lab
@@ -22,7 +23,7 @@
 })();
 
 // ==================== PDF.js CONFIGURATION ====================
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/vendor/pdf.worker.min.js';
 
 // ==================== PDF VIEWER STATE ====================
 let pdfDoc = null;

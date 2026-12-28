@@ -1,3 +1,4 @@
+// 3c-content-library/cloudflare-worker.js
 /**
  * Cloudflare Worker for 3C Library File Uploads
  * Handles file uploads to R2 from the admin panel
@@ -10,7 +11,6 @@
  *   - GET  /api/info/*         -> owner only
  *
  * Required Worker settings:
- *   Secret (wrangler secret put OWNER_EMAIL) : the owner's sign-in email.
  *   Variables (wrangler.toml [vars])         : SUPABASE_URL, SUPABASE_ANON_KEY (public keys),
  *                                              R2_PUBLIC_URL
  */
@@ -62,34 +62,43 @@ function jsonResponse(body, status, corsHeaders) {
 /**
  * Owner check. Returns null when the caller is the owner,
  * otherwise returns the error Response to send back.
- * The sign-in token is checked with Supabase itself, then the email is compared
- * with OWNER_EMAIL (the same email the database rules use).
+ * The sign-in token goes to Supabase's own is_owner() function, the same check
+ * the database rules use. No email is stored in this Worker.
  */
 async function requireOwner(request, env, corsHeaders) {
-  if (!env.OWNER_EMAIL || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return jsonResponse({ error: 'Server not configured' }, 503, corsHeaders);
   }
 
-  const match = (request.headers.get('Authorization') || '').match(/^Bearer\s+(.+)$/i);
+  const match = (request.headers.get('Authorization') || '').match(/^Bearer\s+(\S+)$/i);
   if (!match) {
     return jsonResponse({ error: 'Sign in required' }, 401, corsHeaders);
   }
 
   let res;
   try {
-    res = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
-      headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${match[1]}` },
+    res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/is_owner`, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${match[1]}`,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
     });
   } catch (e) {
     return jsonResponse({ error: 'Could not verify sign-in' }, 503, corsHeaders);
   }
-  if (!res.ok) {
+  if (res.status === 401 || res.status === 403) {
     return jsonResponse({ error: 'Invalid or expired sign-in' }, 401, corsHeaders);
   }
+  if (!res.ok) {
+    return jsonResponse({ error: 'Could not verify sign-in' }, 503, corsHeaders);
+  }
 
-  const user = await res.json();
-  const email = (user && user.email ? String(user.email) : '').toLowerCase();
-  if (!email || email !== String(env.OWNER_EMAIL).trim().toLowerCase()) {
+  let isOwner = false;
+  try { isOwner = (await res.json()) === true; } catch (e) { isOwner = false; }
+  if (!isOwner) {
     return jsonResponse({ error: 'Not allowed' }, 403, corsHeaders);
   }
   return null;

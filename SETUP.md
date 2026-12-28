@@ -1,14 +1,16 @@
-# 3C Content Library - Architecture & Setup
+# 3C Content Library - Setup
 
-*Last updated: 28 December 2026 (fonts, admin Edit fixes and change log added)*
+*Last updated: 28 December 2026*
 
-## System Architecture
+## 1. What It Is
 
-### Data Loading Architecture
+Repository `Anica-blip/3c-content-library`: the 3C Public Library and Aurion's Vault. Plain HTML, CSS and JavaScript with a Supabase database, files in Cloudflare R2 and two Cloudflare Workers.
+
+#### Data Loading Architecture
 
 The 3C Content Library uses a **two-tier architecture** for optimal performance:
 
-#### 1. Folder Metadata (Supabase Database)
+##### 1. Folder Metadata (Supabase Database)
 **What loads from Supabase:**
 - Folder structure (root folders and sub-folders)
 - Folder titles (e.g., `anica_chats`)
@@ -24,7 +26,7 @@ The 3C Content Library uses a **two-tier architecture** for optimal performance:
 **Database View Used:**
 - `folders_with_stats` - Provides folder metadata with calculated item counts
 
-#### 2. Content Files (Cloudflare R2)
+##### 2. Content Files (Cloudflare R2)
 **What loads from Cloudflare R2:**
 - PDF files
 - Flipbook JSON manifests
@@ -40,9 +42,9 @@ The 3C Content Library uses a **two-tier architecture** for optimal performance:
 **Key Point:**
 Once you click to open content from a root or sub-folder, that content opens from **Cloudflare R2 as a standalone landing page**. Supabase is **NOT** attached to loading that content - only the initial folder metadata comes from Supabase.
 
-### URL Structure
+#### URL Structure
 
-#### Folder Pages
+##### Folder Pages
 ```
 ?folder=slug
 ```
@@ -50,7 +52,7 @@ Once you click to open content from a root or sub-folder, that content opens fro
 - Displays folder contents (subfolders and content thumbnails)
 - Example: `?folder=anica_chats`
 
-#### Standalone Content Pages (NEW FORMAT - CURRENT)
+##### Standalone Content Pages (NEW FORMAT - CURRENT)
 ```
 ?folder=table_name&url=custom_url&view=pdf-only
 ?folder=table_name&url=custom_url&view=flipbook-only
@@ -65,14 +67,14 @@ Once you click to open content from a root or sub-folder, that content opens fro
 - PDF: `?folder=anica_chats&url=anica_chats_issue.08&view=pdf-only`
 - Flipbook: `?folder=foundation&url=flow_under_friction_level.2&view=flipbook-only`
 
-#### Legacy Content Pages (BACKWARD COMPATIBILITY)
+##### Legacy Content Pages (BACKWARD COMPATIBILITY)
 ```
 ?content=id&view=pdf-only
 ```
 - Still supported for old links
 - Example: `?content=abc123&view=pdf-only`
 
-### Content Types Supported
+#### Content Types Supported
 
 1. **PDF Documents**
    - Thumbnail stored in R2
@@ -96,23 +98,23 @@ Once you click to open content from a root or sub-folder, that content opens fro
    - Audio files stored in R2
    - Audio player controls
 
-### Performance Benefits
+#### Performance Benefits
 
 - **Fast folder browsing**: Lightweight metadata from Supabase
 - **Fast content loading**: Direct R2 URLs, no database queries
 - **Standalone content**: Share direct links that load instantly
 - **Scalable**: R2 handles all heavy content delivery
 
-## Content Page Styles
+### Content Page Styles
 
 The site has two sections that share one domain and one Supabase project: the **Main Library** (`library.html`) and **Aurion Vault** (`vault/vault.html`). In both, every folder is shown in one of two page styles. The style is chosen **per folder** when the folder is created in the admin panel (the "Display style" drop-down), and is stored in the `display_style` column of `folders` (Main Library) and `vault_folders` (Aurion Vault).
 
 | `display_style` value | Name | Content comes from |
 |---|---|---|
-| `default` | Default style | `content_public` (Main Library), `vault_content` (Aurion Vault). Private folders use `content_private`. |
-| `collection` | New style, also called series style | `content_series` (one table shared by both sections) |
+| `default` | Default style | `content_public` (Main Library), `vault_content` (Aurion Vault). Private folders in the Main Library use `content_private`. |
+| `collection` | New style, also called series style | `content_public_series` (Main Library), `content_series` (Aurion Vault) |
 
-### 1. Default style (`display_style = 'default'`)
+#### 1. Default style (`display_style = 'default'`)
 
 - A two-column page.
 - **Left column:** thumbnails for the folder (a fixed 350px-wide column).
@@ -120,21 +122,21 @@ The site has two sections that share one domain and one Supabase project: the **
 - A comment box appears under the viewer on pages that offer one.
 - Used for most folders in the Main Library.
 
-### 2. New style, also called series style (`display_style = 'collection'`)
+#### 2. New style, also called series style (`display_style = 'collection'`)
 
 - A page that lines up **all the thumbnails in rows**, as a grid of thumbnail and title cards. On phones the cards become a single-column list with a small thumbnail beside each title.
 - Clicking a card opens that item on the same page, with a **Back to thumbnails** button plus Share and Copy link buttons.
-- Content comes from `content_series`, not from `content_public` or `vault_content`.
+- Content comes from the series table of that section, not from `content_public` or `vault_content`.
 - There is **no comment box** on the grid page.
 - Mostly used in **Aurion Vault**, because it suits series content. At 16 November 2026, Aurion Vault had 14 `collection` folders and 2 `default` folders. The Main Library had 1 `collection` folder and 25 `default` folders.
 
-### How the code chooses the style
+#### How the code chooses the style
 
 - Page display: the Main Library (`library.html`) and Aurion Vault (`vault/library-core.js`) read the folder's `displayStyle`. If it equals `collection`, the page shows the thumbnail grid; otherwise it shows the default sidebar and viewer layout.
-- Saving content: `admin-core.js` checks the target folder's `display_style`. If it is `collection`, the new item is saved to `content_series`; otherwise it is saved to the normal content table for that section.
-- Because `content_series` is shared, a series folder in either section reads its items from the same table, selected by `folder_id`.
+- Saving content: `admin-core.js` checks the target folder's `display_style`. If it is `collection`, the new item is saved to `content_public_series` or `content_series`, by section; otherwise it is saved to the normal content table for that section.
+- Each section reads its own series table, selected by `folder_id`.
 
-## Fonts
+### Fonts
 
 All fonts are served from this repository, in `fonts/`. No Google Fonts are used.
 
@@ -145,34 +147,80 @@ All fonts are served from this repository, in `fonts/`. No Google Fonts are used
 
 An icon from another Font Awesome set (regular or brands) needs that set's font file added to `fonts/` first.
 
-## Editing Content in the Admin
+### Libraries
+
+Served from this repository, in `js/vendor/`, each with its licence file.
+
+| Library | Version | Used by |
+|---|---|---|
+| Supabase client | 2 | Library, Vault, admin, login and viewer pages |
+| PDF.js | 3.11.174 | Libraries and viewers |
+| jsPDF | 2.5.1 | Viewers |
+| jQuery | 3.6.0 | Viewers |
+| Turn.js | 3rd release | Flipbook, presentation and interactive PDF viewers |
+| Hammer.js | 2.0.8 | Mobile viewers |
+| Plyr | 3.7.8 | Aurion's Vault |
+
+The Cloudflare Stream player script stays external (`embed.cloudflarestream.com`).
+
+### Editing Content in the Admin
 
 - Editing a Default item or a series item shows its stored thumbnail address in **or paste existing thumbnail URL**. Keep it, or paste another address to reuse an existing file without a new upload.
 - The box clears after each save.
-- Editing a Vault item from the Vault list does not fill the box (open point).
+- Editing a Vault item from the Vault list fills the box too.
+- After a save, a box at the top shows the stored file and thumbnail addresses, each with a copy button.
+- If a file or thumbnail upload fails, nothing is saved.
 
-## Setup Instructions
+### UI Design Guidelines
+- **Landing pages**: Do NOT add containers in sidebars (unless specifically required)
+- **Content viewing**: Hide sidebar when `view=pdf-only` or `view=flipbook-only`
+- **Clean interface**: Minimal clutter, focus on content
 
-### Prerequisites
-- Supabase account (for folder metadata)
-- Cloudflare R2 account (for content storage)
-- GitHub repository
+## 2. Addresses
 
-### Configuration Files
-- `config.js` - Supabase credentials
-- `supabase-client.js` - Database client
-- `library.html` - Public library interface
-- `admin.html` - Admin content management
-- `cloudflare-worker.js` and `wrangler.toml` - Worker `3c-library-api` (uploads)
-- `worker/index.js` - Worker `dropin-chat` (chat, reviews, Build Kit, share previews)
+| Address | What |
+|---|---|
+| `https://3c-public-library.org` | The site (also `www.`) |
+| `/library.html`, `/private-library.html`, `/vault/vault.html` | Main Library, private library, Aurion's Vault |
+| `/admin.html`, `/login.html` | Admin panel and its sign-in |
+| `https://api.3c-public-library.org` | Upload Worker |
+| `https://files.3c-public-library.org` | Stored files |
 
-### Deployment
-- Frontend: Cloudflare Pages, project `3c-content-library`, deployed from GitHub by the Action `.github/workflows/cloudflare-pages.yml` on every push to `main`
-- Workers: see the **Cloudflare Workers** section below (each Worker deploys differently)
-- Database: Supabase (PostgreSQL)
-- Storage: Cloudflare R2 (object storage)
+## 3. External Services
 
-## Cloudflare Workers
+| Service | Used for |
+|---|---|
+| Supabase, project "Aurion 3C Mascot" (`cgxjqsbrditbteqhdyus`, EU) | Database and admin sign-in |
+| Cloudflare | Pages, Workers, R2, KV, Zero Trust, video player |
+| GitHub | Code, deploy Action, sign-in provider |
+| Telegram | Notice of new chats and reviews |
+
+## 4. Supabase
+
+Database only: folders, content details and addresses. No files.
+
+| Table | Public can | Owner (`is_owner()`) can |
+|---|---|---|
+| `folders`, `vault_folders` | read | read and write |
+| `content_public`, `content_public_series`, `content_series`, `vault_content` | read, except content in private folders | read and write |
+| `content_private` | nothing | read and write |
+| `folder_passwords`, `vault_folder_passwords` | nothing | read and write |
+| `comments`, `vault_comments` | add and read (`comments` hides visitors' emails) | manage `comments` |
+| `user_interactions` (one row per view) | nothing | read and write |
+
+Functions:
+
+- `is_owner()`: true only for the owner's sign-in.
+- `open_private_folder(password, identifier, folder, vault)`: returns a private folder's items for a correct, active, unexpired password, otherwise nothing. Public on purpose.
+- `create_folder_password(folder, password, identifier, expires, vault)`: owner only; stores a hash. Passwords are made in the admin panel (🔑 on a private folder, Library or Vault) and are not shown again. A Library password needs the visitor's name; the Vault asks for the password only.
+- `increment_view_count(item)`: counts one view, once per browser tab, and adds a `user_interactions` row. The owner's visits are not counted. Anyone can call it, so counts are a guide, not proof.
+- `update_last_page(item, page)`: furthest page reached in a Main Library PDF.
+
+A visitor's opened folder stays in that browser tab only and is cleared on logout or when the tab closes.
+
+Database changes are in `supabase/migrations/`, with rollbacks in `supabase/migrations/rollback/`. Before running a rollback that names `<owner email>`, put the owner's email in its place.
+
+## 5. Workers
 
 Two Workers belong to this repository. Both read the same Supabase project (`cgxjqsbrditbteqhdyus`) and both only accept admin actions from the owner's GitHub sign-in. Public visitors never sign in.
 
@@ -187,11 +235,11 @@ Two Workers belong to this repository. Both read the same Supabase project (`cgx
 
 **Access rules:**
 - `GET /files/*` is open to everyone (the library reads files this way).
-- `POST /api/upload`, `DELETE /api/delete`, `GET /api/list` and `GET /api/info/*` are owner only. The Worker checks the caller's Supabase sign-in against the secret `OWNER_EMAIL`.
+- `POST /api/upload`, `DELETE /api/delete`, `GET /api/list` and `GET /api/info/*` are owner only. The Worker sends the caller's Supabase sign-in to the database function `is_owner()`.
 - Owner-only routes accept calls only from `https://3c-public-library.org` and `https://www.3c-public-library.org`.
 
 **Settings it needs:**
-- Secret: `OWNER_EMAIL` (set with `wrangler secret put OWNER_EMAIL`).
+- No secrets. (`OWNER_EMAIL` is no longer read by the code.)
 - Variables in `wrangler.toml`: `R2_PUBLIC_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the anon key is public by design).
 - R2 binding `R2_BUCKET` pointing at `3c-library-files`.
 
@@ -212,6 +260,8 @@ Two Workers belong to this repository. Both read the same Supabase project (`cgx
 - Every `/api/admin/*` route needs the owner's sign-in. The admin pages (`vault/chat/admin.html`, `vault/chat/reviews-admin.html` and `build-kit/admin.html`) sign in with GitHub through Supabase and send the login token. The Worker asks the Supabase function `is_owner()` whether that login is the owner's. There is no admin key any more.
 - Admin routes accept calls only from `https://3c-public-library.org` and `https://www.3c-public-library.org`.
 
+Observability is off (`[observability] enabled = false` in `vault/chat/wrangler.toml`; the root `wrangler.toml` has the same).
+
 **How it is deployed:** by hand only, with `wrangler deploy` from the local deploy folder `3c-deploy/dropin-chat`. Pushing to GitHub does not deploy it, so a change to `worker/index.js` is live only after that command is run.
 
 ### Related Worker in another repository
@@ -224,77 +274,39 @@ The interactive PDF builder (repo `Anica-blip/interactive-PDF`) uses its own Wor
 - `worker-api.js` (an old upload Worker with no sign-in check) and `.github/workflows/cloudflare-worker.yml` (an extra GitHub deploy for the Worker) were deleted from the repository.
 - The `[env.production]` block was removed from `wrangler.toml`, so only `3c-library-api` is deployed from it.
 
-## Key Features
+## 6. Login
 
-### Folder Management
-- Root folders and unlimited sub-folder depth
-- Accurate item counts from database view
-- Folder hierarchy navigation
-- Copy folder links for sharing
+- GitHub sign-in through Supabase (the "Anica-blip Tools Auth" app), on `login.html`.
+- Supabase `storageKey`: the default.
+- Redirect URL: `https://3c-public-library.org/login.html`.
+- Owner check: `auth-guard.js` calls `is_owner()`; any other account is signed out.
+- Cloudflare Zero Trust sits in front of the admin side.
 
-### Content Management
-- Upload content via admin panel
-- Automatic R2 storage
-- Thumbnail generation
-- Metadata stored in Supabase
+## 7. Deploy and Live Check
 
-### User Experience
-- Fast standalone content pages
-- Copy link buttons on all content
-- Mobile-responsive design
-- Left-aligned logo/title, right-aligned navigation
-- Clean, modern UI with purple theme
+- Site: Cloudflare Pages project `3c-content-library`, deployed by `.github/workflows/cloudflare-pages.yml` on every push to `main`.
+- `3c-library-api`: built by Cloudflare on every push to `main`.
+- `dropin-chat`: by hand only (section 5).
+- Live check: an unsigned `DELETE https://api.3c-public-library.org/api/delete` with a file name that does not exist must answer 401.
 
-## Technical Stack
+## 8. Tests
 
-- **Frontend**: HTML, CSS, JavaScript (Vanilla)
-- **Database**: Supabase (PostgreSQL)
-- **Storage**: Cloudflare R2
-- **Hosting**: Cloudflare Pages
-- **PDF Viewer**: PDF.js
-- **Flipbook**: Turn.js
+| Test | Expected |
+|---|---|
+| Unsigned delete or upload | 401 |
+| Signed in as another account | 403 |
+| Owner uploads and saves | success, addresses shown |
+| Public pages read | work without sign-in |
+| Disallowed origin on an owner route | blocked |
+| Private folder, wrong password | refused |
+| Private folder, right password | items shown |
+| Chef's live save | add an item with a new thumbnail; edit a Default, a series and a Vault item; each address matches the R2 file |
 
-## Database Schema
+## 9. Open Points
 
-### Key Tables
-- `folders` - Folder structure and metadata
-- `content_public` - Public content metadata
-- `content_private` - Private content metadata
+- Folder titles are publicly readable, including private folders.
 
-### Key Views
-- `folders_with_stats` - Folders with calculated item counts
-
-### Important Fields
-- `actual_item_count` - Accurate count of items in folder (from view)
-- `custom_url` - Custom slug for folders/content
-- `url` - Cloudflare R2 URL for content files
-- `thumbnail_url` - Cloudflare R2 URL for thumbnails
-- `project_json` - Flipbook manifest URL (for interactive PDFs)
-
-## Critical Architecture Notes
-
-### Database vs File Storage (IMPORTANT)
-- **Supabase** = Database only (metadata, folder structure, content info)
-- **Cloudflare R2** = All files loaded from R2 via `url` column
-
-### URL Structure for Both Public & Private Libraries
-
-**content_public:**
-- folder = `table_name` column
-- content = `custom_url` column
-- fileload = `url` column (Cloudflare R2)
-
-**content_private:**
-- folder = `table_name` column
-- content = `custom_url` column
-- fileload = `url` column (Cloudflare R2)
-
-### UI Design Guidelines
-- **Landing pages**: Do NOT add containers in sidebars (unless specifically required)
-- **Content viewing**: Hide sidebar when `view=pdf-only` or `view=flipbook-only`
-- **Clean interface**: Minimal clutter, focus on content
-
-## Change Log
+## 10. Change Log
 
 | Date | Change | By |
 |---|---|---|
@@ -302,3 +314,9 @@ The interactive PDF builder (repo `Anica-blip/interactive-PDF`) uses its own Wor
 | 28.12.2026 | Series Edit shows the thumbnail address. Fixed: a Default or Vault item edited straight after a series Edit failed to save | Champ |
 | 28.12.2026 | Font Awesome moved from cdnjs to `fonts/` in the three desktop viewers | Champ |
 | 28.12.2026 | Removed `.github/README.md` (it hid the main README) and an outdated sentence in `admin.html` | Champ |
+| 28.12.2026 | Private folders: passwords stored only as a hash and checked in the database; public read of password tables and private content removed; the plain-text column dropped; the Vault password box connected; private library login fixed (the page was cut off and could not load) | Champ |
+| 28.12.2026 | A failed upload saves nothing (no file is ever written into the database); stored addresses shown after save; Vault Edit fills the thumbnail box | Champ |
+| 28.12.2026 | View counting finished (anonymous); viewer `?content=` links finished on desktop and mobile; Vault folder passwords in the admin; Privacy Policy updated | Champ |
+| 28.12.2026 | Libraries self-hosted in `js/vendor/`; Privacy Policy updated | Champ |
+| 28.12.2026 | Database write rules and Worker `3c-library-api` use `is_owner()`; observability set off | Champ |
+| 28.12.2026 | Removed unused files (`docs-archive/`, `DOC/`, old core scripts, helper and scratch files, unused packages); SETUP.md put in the standard order | Champ |

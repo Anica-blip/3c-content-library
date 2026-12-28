@@ -1,3 +1,4 @@
+// 3c-content-library/presentation-viewer.js
 /**
  * 3C Content Library - Presentation Viewer
  * Enhanced version with 2x rendering quality and popup functions
@@ -5,7 +6,7 @@
  */
 
 // PDF.js worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/vendor/pdf.worker.min.js';
 
 // Global state
 let currentPage = 1;
@@ -15,7 +16,6 @@ let manifest = null;
 let pageCanvases = [];
 let presentationInitialized = false;
 let contentId = null;
-let contentData = null;
 
 // A4 dimensions at 96 DPI (standard web DPI)
 const A4_WIDTH_PX = 794;  // 210mm at 96 DPI
@@ -140,53 +140,13 @@ async function loadManifestFromUrl(url) {
 }
 
 /**
- * Load content from Supabase
+ * Load content from Supabase (?content=ID)
  */
 async function loadContentFromSupabase(id) {
-    try {
-        // Try content_public first
-        let { data, error } = await supabaseClient.client
-            .from('content_public')
-            .select('*')
-            .eq('id', id)
-            .single();
-        
-        if (error || !data) {
-            // Try content_private
-            const privateResult = await supabaseClient.client
-                .from('content_private')
-                .select('*')
-                .eq('id', id)
-                .single();
-            
-            data = privateResult.data;
-            error = privateResult.error;
-        }
-        
-        if (error || !data) {
-            throw new Error('Content not found: ' + (error?.message || 'Unknown error'));
-        }
-
-        contentData = data;
-        
-        // Check if this has project_json (interactive presentation data)
-        if (!contentData.project_json) {
-            // No presentation data - redirect to normal viewer
-            window.location.href = `library.html?content=${id}`;
-            return;
-        }
-
-        // Parse project data
-        manifest = JSON.parse(contentData.project_json);
-        console.log('Presentation manifest loaded:', manifest);
-
-        // Initialize from manifest
-        await initFromManifest(manifest);
-
-    } catch (error) {
-        console.error('Error loading content:', error);
-        throw error;
-    }
+    const data = await supabaseClient.loadContentManifest(id);
+    if (!data) return; // the visitor was sent to the file itself
+    manifest = data;
+    await initFromManifest(manifest);
 }
 
 /**

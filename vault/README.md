@@ -68,7 +68,7 @@ The Vault uses the new style for most of its folders, because it suits series co
 | File | Purpose |
 |---|---|
 | `vault.html` | Main Vault page, cloned from `library.html` and Vault-branded |
-| `library-core.js` | Vault logic, cloned from the root `library-core.js` and adapted for Vault tables |
+| `library-core.js` | Vault logic, adapted from the Public Library for Vault tables |
 | `vault-supabase-client.js` | Vault database client |
 | `vault-skin.css` | Vault styling |
 | `3C ClubHouse logo.png`, `Aurion_button.png`, `today-pick.png` | Vault images |
@@ -79,7 +79,7 @@ The Vault uses the new style for most of its folders, because it suits series co
 | File | Purpose |
 |---|---|
 | `../config.js` | Supabase URL and public key |
-| `../password-utils.js` | Password handling for private folders |
+| `../password-utils.js` | Remembers which private folders this browser tab has opened |
 | `../pdf-viewer-enhanced.js` | PDF viewer |
 | `../cookie-banner.js` | Cookie notice (records the visitor's choice; the site sets no advertising or analytics cookies) |
 | `../favicon1.png` | Shared favicon |

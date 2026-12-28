@@ -1,3 +1,4 @@
+// 3c-content-library/interactive-pdf-viewer.js
 /**
  * 3C Content Library - Interactive PDF Viewer
  * Testing viewer with buttons to open JSON in Flipbook or Presentation viewer
@@ -5,7 +6,7 @@
  */
 
 // PDF.js worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/vendor/pdf.worker.min.js';
 
 // Global state
 let currentPage = 1;

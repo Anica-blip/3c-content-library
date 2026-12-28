@@ -1,10 +1,11 @@
+// 3c-content-library/presentation-viewer-mobile.js
 /**
  * 3C Mobile Presentation Viewer
  * Single-page viewer for mobile devices with swipe navigation and pinch-to-zoom
  */
 
 // PDF.js worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/vendor/pdf.worker.min.js';
 
 // Global state
 let manifest = null;
@@ -71,6 +72,9 @@ async function init() {
             await loadContentFromSupabase(contentId);
         }
         
+        // No manifest for this item: the visitor was sent to the file itself
+        if (!manifest && !manifestUrl) return;
+        
         if (!manifest) {
             throw new Error('Failed to load manifest');
         }
@@ -117,35 +121,13 @@ async function loadManifestFromUrl(url) {
 }
 
 /**
- * Load content from Supabase
+ * Load content from Supabase (?content=ID)
  */
 async function loadContentFromSupabase(contentId) {
-    console.log('📥 Loading content from Supabase:', contentId);
-    try {
-        const { data, error } = await supabase
-            .from('content')
-            .select('*')
-            .eq('id', contentId)
-            .single();
-        
-        if (error) throw error;
-        if (!data) throw new Error('Content not found');
-        
-        console.log('✅ Content loaded:', data);
-        
-        // Check if it's a presentation (has project_json)
-        if (!data.project_json) {
-            console.log('⚠️ Not a presentation, redirecting to library');
-            window.location.href = `library.html?content=${contentId}`;
-            return;
-        }
-        
-        manifest = data.project_json;
-        console.log('✅ Manifest extracted from Supabase');
-    } catch (error) {
-        console.error('❌ Error loading from Supabase:', error);
-        throw error;
+    if (!supabaseClient.isConnected) {
+        await supabaseClient.init(CONFIG.supabase.url, CONFIG.supabase.anonKey);
     }
+    manifest = await supabaseClient.loadContentManifest(contentId);
 }
 
 /**

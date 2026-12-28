@@ -38,7 +38,8 @@ A free, public library of PDFs, flipbooks, presentations, videos, images, quizze
 - 🔗 **PDF Viewers** — a PDF viewer that opens links inside the PDF in draggable pop-ups, and an interactive PDF viewer
 - 📁 **Folders and Sub-folders** — each folder is displayed in one of two content page styles (see below)
 - 💬 **Comments, Drop In Chat and Reviews** — visitors can comment where a page offers it, chat through the Drop In Worker, and leave reviews that are approved before they appear
-- 🔒 **Private Folders** — password-protected folders, kept in a separate private library
+- 📊 **View counts** — the admin panel shows how often each item is opened
+- 🔒 **Private Folders** — password-protected folders: the database hands over their content only for a correct password
 - 🧰 **Build Kit** — a links page managed from the admin side
 - 🔗 **Share Previews** — social share previews for both the Public Library and Aurion's Vault
 
@@ -66,13 +67,14 @@ Aurion's Vault lives in the `/vault/` folder. It was cloned from the Public Libr
 | Front end | Plain HTML, CSS and JavaScript — no framework |
 | Database | Supabase (PostgreSQL, EU region) with row-level security |
 | Files | Cloudflare R2, served from `files.3c-public-library.org` |
+| Libraries | PDF.js, Turn.js, jQuery, Hammer.js, jsPDF, Plyr and the Supabase client, self-hosted in `/js/vendor/` |
 | API | Cloudflare Worker `3c-library-api` at `api.3c-public-library.org` (`cloudflare-worker.js`, `wrangler.toml`) for owner-only uploads |
 | Chat, reviews, Build Kit and share previews | Cloudflare Worker `dropin-chat` with KV storage (`worker/index.js`) |
 | Hosting | Cloudflare Pages, deployed from this repository by GitHub Actions (`.github/workflows/cloudflare-pages.yml`) |
 | Admin access | Cloudflare Zero Trust, then GitHub sign-in, then an owner check against Supabase |
 | Fonts | Self-hosted in `/fonts/` (SIL Open Font License) |
 
-Libraries such as PDF.js, Turn.js and the Supabase client are currently loaded from public code networks (jsDelivr and cdnjs). The Privacy Policy lists these.
+The only outside script is Cloudflare's video player, in the presentation and mobile viewers.
 
 ---
 
@@ -80,6 +82,9 @@ Libraries such as PDF.js, Turn.js and the Supabase client are currently loaded f
 
 - Writes to the database are owner-only; the public can read published content and add comments.
 - Visitors' comment emails are not readable by the public.
+- View counts are anonymous: which item and when. The owner's own visits are not counted.
+- Folder passwords are stored only as a hash and checked inside the database. Content in a private folder is not publicly readable.
+- Uploaded files go to Cloudflare R2 only. The database holds addresses, never files.
 - Uploads go through an owner-only Worker.
 - Every admin route of the Drop In Worker needs the owner's GitHub sign-in. There is no shared admin key.
 - The site sets no advertising or analytics cookies. See [privacy.html](privacy.html), [terms.html](terms.html) and `cookie-banner.js`.
@@ -92,7 +97,6 @@ Libraries such as PDF.js, Turn.js and the Supabase client are currently loaded f
 - [ARCHITECTURE.md](ARCHITECTURE.md) — how the whole system fits together
 - [FLIPBOOK-SYSTEM.md](FLIPBOOK-SYSTEM.md) — flipbook viewer documentation
 - [LEGAL_DISCLAIMER.md](LEGAL_DISCLAIMER.md) — legal protection notice
-- [docs-archive/](docs-archive/) — older guides, kept for reference
 
 ---
 

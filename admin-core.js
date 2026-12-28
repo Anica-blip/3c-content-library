@@ -1,3 +1,4 @@
+// 3c-content-library/admin-core.js
 /**
  * 3C Admin Panel - Core JavaScript
  * Enhanced version with Supabase integration
@@ -191,15 +192,6 @@ function useThumbnailUrl(url) {
             preview.style.display = 'none';
         }
     }
-}
-
-async function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-    });
 }
 
 // ==================== GLOBAL ERROR HANDLER ====================
@@ -817,92 +809,30 @@ async function saveContent(event) {
         let fileUrl = urlInput;
         let thumbnailUrl = null;
         
-        // Check if R2 is enabled
-        const useR2 = CONFIG && CONFIG.features && CONFIG.features.useCloudflareR2;
-        
-        // Handle file upload
+        // Handle file upload. Files go to Cloudflare R2 only: if an upload fails
+        // nothing is saved, and the database never holds a file.
         if (currentFile) {
-            // Special handling for flipbook JSON files
-            if (type === 'flipbook' && currentFile.type === 'application/json') {
-                debugLog('📖 Processing flipbook JSON file...');
-                try {
-                    const jsonText = await currentFile.text();
-                    JSON.parse(jsonText); // Validate JSON is valid
-                    
-                    // Upload JSON file to Cloudflare R2 (MUST be Cloudflare URL, not base64)
-                    debugLog('📤 Uploading flipbook JSON to R2...');
-                    if (useR2) {
-                        try {
-                            const result = await r2Storage.uploadFlipbook(currentFile);
-                            fileUrl = result.url;
-                            debugLog('✅ Flipbook JSON uploaded to R2: ' + fileUrl);
-                        } catch (error) {
-                            debugLog('❌ R2 upload failed: ' + error.message);
-                            showAlert('error', 'Failed to upload JSON to Cloudflare R2: ' + error.message);
-                            return;
-                        }
-                    } else {
-                        showAlert('error', 'Cloudflare R2 is required for flipbook uploads');
-                        return;
-                    }
-                    
-                    debugLog('✅ Flipbook JSON parsed and stored');
-                } catch (error) {
-                    debugLog('❌ Failed to parse JSON: ' + error.message);
-                    showAlert('error', 'Invalid JSON file: ' + error.message);
-                    return;
-                }
-            } else if (type === 'presentation' && currentFile.type === 'application/json') {
-                // Special handling for presentation JSON files
-                console.log('📖 Processing presentation JSON file...');
-                debugLog('📖 Processing presentation JSON file...');
-                try {
-                    const jsonText = await currentFile.text();
-                    JSON.parse(jsonText); // Validate JSON is valid
-                    
-                    // Upload JSON file to Cloudflare R2 (MUST be Cloudflare URL, not base64)
-                    console.log('📤 Uploading presentation JSON to R2...');
-                    debugLog('📤 Uploading presentation JSON to R2...');
-                    if (useR2) {
-                        try {
-                            const result = await r2Storage.uploadPresentation(currentFile);
-                            fileUrl = result.url;
-                            console.log('✅ Presentation JSON uploaded to R2:', fileUrl);
-                            debugLog('✅ Presentation JSON uploaded to R2: ' + fileUrl);
-                        } catch (error) {
-                            console.error('❌ R2 upload failed:', error);
-                            debugLog('❌ R2 upload failed: ' + error.message);
-                            showAlert('error', 'Failed to upload JSON to Cloudflare R2: ' + error.message);
-                            return;
-                        }
-                    } else {
-                        showAlert('error', 'Cloudflare R2 is required for presentation uploads');
-                        return;
-                    }
-                    
-                    console.log('✅ Presentation JSON parsed and stored');
-                    debugLog('✅ Presentation JSON parsed and stored');
-                } catch (error) {
-                    console.error('❌ Failed to parse JSON:', error);
-                    debugLog('❌ Failed to parse JSON: ' + error.message);
-                    showAlert('error', 'Invalid JSON file: ' + error.message);
-                    return;
-                }
-            } else {
-                // Regular file upload for non-flipbook content (PDF, images, etc.)
-                debugLog('📤 Uploading file to R2...');
-                if (useR2) {
+            const isJson = currentFile.type === 'application/json';
+            try {
+                if ((type === 'flipbook' || type === 'presentation') && isJson) {
                     try {
-                        const result = await r2Storage.uploadContent(currentFile);
-                        fileUrl = result.url;
-                        debugLog('✅ File uploaded: ' + fileUrl);
+                        JSON.parse(await currentFile.text());
                     } catch (error) {
-                        debugLog('❌ R2 upload failed, using base64 fallback');
-                        fileUrl = await fileToBase64(currentFile);
+                        showAlert('error', 'Invalid JSON file: ' + error.message);
+                        return;
                     }
+                    const result = type === 'flipbook'
+                        ? await r2Storage.uploadFlipbook(currentFile)
+                        : await r2Storage.uploadPresentation(currentFile);
+                    fileUrl = result.url;
                 } else {
-                    fileUrl = await fileToBase64(currentFile);
+                    fileUrl = (await r2Storage.uploadContent(currentFile)).url;
                 }
+                debugLog('✅ File uploaded: ' + fileUrl);
+            } catch (error) {
+                debugLog('❌ R2 upload failed: ' + error.message);
+                showAlert('error', 'The file did not upload, so nothing was saved: ' + error.message);
+                return;
             }
         }
         
@@ -913,15 +843,11 @@ async function saveContent(event) {
             thumbnailUrl = currentThumbnailUrl;
         } else if (currentThumbnail) {
             debugLog('📤 Uploading thumbnail...');
-            if (useR2) {
-                try {
-                    const result = await r2Storage.uploadThumbnail(currentThumbnail);
-                    thumbnailUrl = result.url;
-                } catch (error) {
-                    thumbnailUrl = await fileToBase64(currentThumbnail);
-                }
-            } else {
-                thumbnailUrl = await fileToBase64(currentThumbnail);
+            try {
+                thumbnailUrl = (await r2Storage.uploadThumbnail(currentThumbnail)).url;
+            } catch (error) {
+                showAlert('error', 'The thumbnail did not upload, so nothing was saved: ' + error.message);
+                return;
             }
         } else if (editMode && !thumbnailUrl) {
             // Preserve existing thumbnail if editing and no new thumbnail uploaded
@@ -1010,6 +936,8 @@ async function saveContent(event) {
             }
         }
         
+        showSavedAddresses(contentData.url, contentData.thumbnail_url);
+        
         // Reset form
         resetContentForm();
         
@@ -1023,6 +951,45 @@ async function saveContent(event) {
         debugLog('❌ Error saving content: ' + error.message);
         showAlert('error', 'Error saving content: ' + error.message);
     }
+}
+
+// The stored addresses of what was just saved, each with a copy button.
+// They stay until closed or until the next save.
+const COPY_ICON = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+
+function showSavedAddresses(fileUrl, thumbnailUrl) {
+    const box = document.getElementById('savedAddresses');
+    if (!box) return;
+    box.textContent = '';
+    const rows = [['File', fileUrl], ['Thumbnail', thumbnailUrl]].filter(row => row[1]);
+    box.style.display = rows.length ? 'block' : 'none';
+    if (!rows.length) return;
+
+    rows.forEach(([label, url]) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px;';
+        const name = document.createElement('strong');
+        name.textContent = label;
+        name.style.cssText = 'min-width:80px;';
+        const value = document.createElement('input');
+        value.readOnly = true;
+        value.value = url;
+        value.setAttribute('aria-label', label + ' address');
+        value.style.cssText = 'flex:1;min-width:0;';
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.title = 'Copy ' + label.toLowerCase() + ' address';
+        copy.innerHTML = COPY_ICON;
+        copy.onclick = () => navigator.clipboard.writeText(url).then(() => { copy.textContent = '✓'; setTimeout(() => { copy.innerHTML = COPY_ICON; }, 1500); });
+        row.append(name, value, copy);
+        box.appendChild(row);
+    });
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Close';
+    close.onclick = () => { box.style.display = 'none'; };
+    box.appendChild(close);
 }
 
 function editContent(contentId) {
@@ -1355,6 +1322,7 @@ function displayVaultFoldersGrid() {
                 <div class="folder-grid-title">${escapeHtml(folder.title)}</div>
                 <div class="folder-grid-meta">${countLabel}</div>
                 <div class="folder-grid-url">${displayURL}</div>
+                ${folder.is_public === false ? `<div style="margin-top: 8px;"><button onclick="event.stopPropagation(); managePasswords('${folder.id}')" title="Passwords" aria-label="Passwords" style="background: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">🔑</button></div>` : ''}
             </div>
         `;
     });
@@ -1387,6 +1355,7 @@ async function openVaultFolderSidebar(folderId) {
             </div>
         </div>
         <div style="display: flex; gap: 8px;">
+            ${folder.is_public === false ? `<button onclick="event.stopPropagation(); managePasswords('${folder.id}')" title="Passwords" aria-label="Passwords" style="background: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">🔑</button>` : ''}
             <button onclick="deleteVaultFolder('${folder.id}')" style="padding: 6px 12px; font-size: 12px; background:#e74c3c; color:white; border:none; border-radius:4px; cursor:pointer;">🗑️ Delete</button>
             <button onclick="closeFolderSidebar();" style="padding: 6px 12px; font-size: 16px;">×</button>
         </div>
@@ -1876,11 +1845,14 @@ function editVaultContent(contentId) {
 
         currentFile = null;
         currentThumbnail = null;
+        currentThumbnailUrl = null;
 
         if (item.thumbnail_url) {
             const preview = document.getElementById('thumbnailPreview');
             preview.src = item.thumbnail_url;
             preview.style.display = 'block';
+            const thumbUrlInput = document.getElementById('thumbnailUrlInput');
+            if (thumbUrlInput) thumbUrlInput.value = item.thumbnail_url;
         }
 
         document.getElementById('contentForm').scrollIntoView({ behavior: 'smooth' });
@@ -2072,7 +2044,7 @@ function closeFolderSidebar() {
 // ==================== PASSWORD MANAGEMENT ====================
 
 async function managePasswords(folderId) {
-    const folder = folders.find(f => f.id === folderId);
+    const folder = folders.find(f => f.id === folderId) || vaultFolders.find(f => f.id === folderId);
     if (!folder) return;
     
     document.getElementById('passwordFolderId').value = folderId;
@@ -2085,13 +2057,22 @@ async function managePasswords(folderId) {
     generateNewPassword();
 }
 
+// Library and Vault folders keep their passwords in separate tables
+function isVaultFolderId(folderId) {
+    return vaultFolders.some(f => f.id === folderId);
+}
+
+function passwordTable(folderId) {
+    return isVaultFolderId(folderId) ? 'vault_folder_passwords' : 'folder_passwords';
+}
+
 async function loadFolderPasswords(folderId) {
     const container = document.getElementById('passwordsList');
     container.innerHTML = '<p style="color: #999;">Loading passwords...</p>';
     
     try {
         const { data, error } = await supabaseClient.client
-            .from('folder_passwords')
+            .from(passwordTable(folderId))
             .select('*')
             .eq('folder_id', folderId)
             .eq('is_active', true)
@@ -2115,7 +2096,7 @@ async function loadFolderPasswords(folderId) {
                 <div style="background: #f5f5f5; padding: 12px; border-radius: 6px; border-left: 4px solid #e74c3c;">
                     <div style="display: flex; justify-content: space-between; align-items: start;">
                         <div style="flex: 1;">
-                            <div style="font-weight: 600; margin-bottom: 4px;">🔑 ${pwd.password_plain || '••••••••'}</div>
+                            <div style="font-weight: 600; margin-bottom: 4px;">🔑 ••••••••</div>
                             <div style="font-size: 12px; color: #666;">👤 ${userText}</div>
                             <div style="font-size: 12px; color: #666;">📅 ${expiryText}</div>
                             <div style="font-size: 11px; color: #999; margin-top: 4px;">Created: ${new Date(pwd.created_at).toLocaleDateString()}</div>
@@ -2150,24 +2131,25 @@ async function saveNewPassword() {
         return;
     }
     
+    // Library visitors log in with this name and the password; the Vault asks for the password only
+    if (!isVaultFolderId(folderId) && !userIdentifier.trim()) {
+        alert('Enter who this password is for: they log in with it.');
+        return;
+    }
+    
     try {
-        const passwordHash = await PasswordUtils.hashPassword(password);
-        
-        const { data, error } = await supabaseClient.client
-            .from('folder_passwords')
-            .insert({
-                folder_id: folderId,
-                password_hash: passwordHash,
-                password_plain: password, // Store plain for admin view (remove in production)
-                user_identifier: userIdentifier || null,
-                expires_at: expiresAt || null,
-                is_active: true
-            })
-            .select();
+        // Only a hash is stored: the password is shown once, in the message below
+        const { error } = await supabaseClient.client.rpc('create_folder_password', {
+            p_folder_id: folderId,
+            p_password: password,
+            p_identifier: userIdentifier || null,
+            p_expires_at: expiresAt || null,
+            p_vault: isVaultFolderId(folderId)
+        });
         
         if (error) throw error;
         
-        alert(`✅ Password created successfully!\n\nPassword: ${password}\nUser: ${userIdentifier || 'Not specified'}\n\nShare this password with the user.`);
+        alert(`✅ Password created successfully!\n\nPassword: ${password}\nUser: ${userIdentifier || 'Not specified'}\n\nCopy it now: it is not shown again. Share it with the user.`);
         
         // Reload passwords list
         await loadFolderPasswords(folderId);
@@ -2190,7 +2172,7 @@ async function deactivatePassword(passwordId) {
     
     try {
         const { error } = await supabaseClient.client
-            .from('folder_passwords')
+            .from(passwordTable(document.getElementById('passwordFolderId').value))
             .update({ is_active: false })
             .eq('id', passwordId);
         

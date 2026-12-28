@@ -1,3 +1,4 @@
+// 3c-content-library/vault/vault-supabase-client.js
 /**
  * Vault Supabase Client — 3C Aurion's Vault
  * Cloned from supabase-client.js and adapted for vault tables:
@@ -226,6 +227,10 @@ class VaultSupabaseClient {
      * Get all content for a vault folder
      */
     async getContentByFolder(folderId) {
+        // A private folder opened with its password keeps its content in this tab
+        const opened = sessionStorage.getItem('folderItems:' + folderId);
+        if (opened) return JSON.parse(opened);
+
         const { data, error } = await this.client
             .from('vault_content')
             .select('id, folder_id, title, type, url, external_url, thumbnail_url, description, file_size, custom_url, slug, table_name, display_order, view_count, last_viewed_at, created_at, updated_at')
@@ -353,25 +358,15 @@ class VaultSupabaseClient {
     }
 
     /**
-     * Increment view count for vault content
+     * Count one view of a vault or series item, once per tab
      */
     async incrementViewCount(contentId) {
-        // Direct update — no RPC dependency
-        const { data: current } = await this.client
-            .from('vault_content')
-            .select('view_count')
-            .eq('id', contentId)
-            .single();
-
-        if (current) {
-            await this.client
-                .from('vault_content')
-                .update({
-                    view_count:     (current.view_count || 0) + 1,
-                    last_viewed_at: new Date().toISOString()
-                })
-                .eq('id', contentId);
-        }
+        const key = 'viewed:' + contentId;
+        if (!contentId || sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+        const { error } = await this.client
+            .rpc('increment_view_count', { content_uuid: contentId });
+        if (error) console.error('Failed to increment view count:', error);
     }
 
     // ==================== SERIES CONTENT OPERATIONS ====================
@@ -383,6 +378,10 @@ class VaultSupabaseClient {
      * Get all series content for a folder (collection-style folders)
      */
     async getContentSeries(folderId) {
+        // A private folder opened with its password keeps its content in this tab
+        const opened = sessionStorage.getItem('folderItems:' + folderId);
+        if (opened) return JSON.parse(opened);
+
         const { data, error } = await this.client
             .from('content_series')
             .select('*')
@@ -477,24 +476,6 @@ class VaultSupabaseClient {
         return true;
     }
 
-    /**
-     * Increment view count for a series content item
-     */
-    async incrementSeriesViewCount(contentId) {
-        const { data: current } = await this.client
-            .from('content_series')
-            .select('view_count')
-            .eq('id', contentId)
-            .single();
-
-        if (current) {
-            await this.client
-                .from('content_series')
-                .update({ view_count: (current.view_count || 0) + 1 })
-                .eq('id', contentId);
-        }
-    }
-
     // ==================== PASSWORD OPERATIONS ====================
 
     /**
@@ -509,23 +490,6 @@ class VaultSupabaseClient {
 
         if (error) throw error;
         return data || [];
-    }
-
-    /**
-     * Verify vault folder password
-     */
-    async verifyFolderPassword(folderId, passwordAttempt) {
-        const { data, error } = await this.client
-            .from('vault_folder_passwords')
-            .select('password_hash')
-            .eq('folder_id', folderId)
-            .eq('is_active', true);
-
-        if (error) throw error;
-        if (!data || data.length === 0) return false;
-
-        // Check against stored hashes
-        return data.some(row => row.password_hash === passwordAttempt);
     }
 
     /**

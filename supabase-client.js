@@ -1,3 +1,4 @@
+// 3c-content-library/supabase-client.js
 /**
  * Enhanced Supabase Client for 3C Public Library
  * Handles all database operations with proper relational structure
@@ -234,6 +235,10 @@ class SupabaseClient {
      * Get all content for a folder
      */
     async getContentByFolder(folderId) {
+        // A private folder opened with its password keeps its content in this tab
+        const opened = sessionStorage.getItem('folderItems:' + folderId);
+        if (opened) return JSON.parse(opened);
+
         const tableName = await this.getContentTable(folderId);
         
         const { data, error } = await this.client
@@ -492,13 +497,46 @@ class SupabaseClient {
     // ==================== ANALYTICS OPERATIONS ====================
 
     /**
-     * Increment view count
+     * Count one view of an item, once per tab. The owner's own visits are not counted.
      */
     async incrementViewCount(contentId) {
+        const key = 'viewed:' + contentId;
+        if (!contentId || sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
         const { error } = await this.client
             .rpc('increment_view_count', { content_uuid: contentId });
         
         if (error) console.error('Failed to increment view count:', error);
+    }
+
+    /**
+     * For ?content=ID links on the viewers: returns the item's manifest, or
+     * sends the visitor to the file itself when the item has no manifest
+     */
+    async loadContentManifest(contentId) {
+        // Items of a private folder opened in this tab
+        let item = Object.keys(sessionStorage)
+            .filter(key => key.startsWith('folderItems:'))
+            .flatMap(key => JSON.parse(sessionStorage.getItem(key)))
+            .find(entry => entry.id === contentId);
+
+        for (const table of ['content_public', 'content_public_series', 'content_series', 'vault_content']) {
+            if (item) break;
+            const { data, error } = await this.client.from(table).select('id, url').eq('id', contentId).maybeSingle();
+            if (error) throw error;
+            item = data;
+        }
+        if (!item || !item.url) throw new Error('Content not found');
+
+        await this.incrementViewCount(item.id);
+
+        if (!/\.json($|\?)/i.test(item.url)) {
+            window.location.replace(item.url);
+            return null;
+        }
+        const response = await fetch(item.url);
+        if (!response.ok) throw new Error('Manifest not found: HTTP ' + response.status);
+        return response.json();
     }
 
     /**
@@ -509,24 +547,6 @@ class SupabaseClient {
             .rpc('update_last_page', { content_uuid: contentId, page_num: pageNum });
         
         if (error) console.error('Failed to update last page:', error);
-    }
-
-    /**
-     * Log user interaction
-     */
-    async logInteraction(contentId, interactionType, metadata = {}) {
-        const { error } = await this.client
-            .from('user_interactions')
-            .insert([{
-                content_id: contentId,
-                interaction_type: interactionType,
-                last_page: metadata.lastPage || null,
-                duration: metadata.duration || null,
-                user_agent: navigator.userAgent,
-                ip_address: null // Will be set by Supabase
-            }]);
-        
-        if (error) console.error('Failed to log interaction:', error);
     }
 
     /**
@@ -646,23 +666,18 @@ class SupabaseClient {
             .from('content_private')
             .select('count');
         
-        const { data: publicViews } = await this.client
-            .from('content_public')
-            .select('view_count');
-        
-        const { data: privateViews } = await this.client
-            .from('content_private')
-            .select('view_count');
-        
         const totalPublicContent = publicCount?.[0]?.count || 0;
         const totalPrivateContent = privateCount?.[0]?.count || 0;
-        const publicViewsSum = publicViews?.reduce((sum, item) => sum + (item.view_count || 0), 0) || 0;
-        const privateViewsSum = privateViews?.reduce((sum, item) => sum + (item.view_count || 0), 0) || 0;
-        
+        let totalViews = 0;
+        for (const table of ['content_public', 'content_private', 'content_public_series', 'content_series', 'vault_content']) {
+            const { data: rows } = await this.client.from(table).select('view_count');
+            totalViews += rows?.reduce((sum, item) => sum + (item.view_count || 0), 0) || 0;
+        }
+
         return {
             totalFolders: folderCount?.[0]?.count || 0,
             totalContent: totalPublicContent + totalPrivateContent,
-            totalViews: publicViewsSum + privateViewsSum
+            totalViews
         };
     }
 

@@ -1,3 +1,4 @@
+// 3c-content-library/vault/library-core.js
 /**
  * Aurion's Vault - Core JavaScript
  * CLONE of library.html inline JS.
@@ -195,6 +196,9 @@ async function displayContent() {
 
     currentFolder = findFolderBySlug(folderSlug);
     if (!currentFolder) { document.getElementById('viewer').innerHTML = '<div class="no-content"><h2>Folder Not Found</h2><p>This folder may have been deleted.</p></div>'; return; }
+
+    // A private folder asks for its password before anything is listed
+    if (!checkPrivateFolderAccess(currentFolder) && !isOwner()) { promptForFolderPassword(currentFolder); return; }
 
     // Collection/Series folders use the grid landing page instead of
     // the default sidebar + viewer layout
@@ -662,8 +666,8 @@ function openSeriesItem(itemId) {
 
     // Track that this item was opened — fire and forget, never
     // blocks navigation. Shows up as "Views" in the admin panel.
-    if (typeof vaultClient !== 'undefined' && vaultClient.incrementSeriesViewCount) {
-        vaultClient.incrementSeriesViewCount(item.id).catch(() => {});
+    if (typeof vaultClient !== 'undefined' && vaultClient.isConnected) {
+        vaultClient.incrementViewCount(item.id).catch(() => {});
     }
 
     if (item.type === 'pdf') {
@@ -922,6 +926,7 @@ function buildShareWorkerLink(contentId) {
 function showViewer(content, pdfOnlyMode) {
     if (pdfOnlyMode === undefined) pdfOnlyMode = false;
     currentContent = content;
+    vaultClient.incrementViewCount(content.id).catch(() => {});
     let viewerHtml = '';
 
     const shareButton = pdfOnlyMode ? '' : '<button onclick="nativeShareContent()" title="Share" style="background: rgba(0,212,200,0.1); border: 1px solid rgba(0,212,200,0.35); color: #00d4c8; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51L8.59 10.49"/></svg></button><button onclick="copyShareLink()" title="Copy Link" style="background: rgba(155,89,182,0.15); border: 1px solid rgba(155,89,182,0.35); color: #c084fc; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>';
@@ -1162,7 +1167,7 @@ async function checkCurrentUser() {
     } catch (error) { console.error('Error checking vault user:', error); currentUser = null; }
 }
 
-function isFolderPrivate(folder) { return folder && folder.is_public === false; }
+function isFolderPrivate(folder) { return folder && folder.isPublic === false; }
 
 function promptForFolderPassword(folder) {
     pendingPrivateFolder = folder;
@@ -1177,17 +1182,10 @@ async function submitFolderPassword() {
     const inputEl = document.getElementById('passwordPromptInput'), errorEl = document.getElementById('passwordError'), password = inputEl.value.trim();
     if (!password) { errorEl.textContent = 'Please enter a password'; errorEl.style.display = 'block'; return; }
     try {
-        const { data: passwords, error } = await vaultClient.client.from('vault_folder_passwords').select('*').eq('folder_id', pendingPrivateFolder.id).eq('is_active', true);
+        const { data: opened, error } = await vaultClient.client.rpc('open_private_folder', { p_password: password, p_folder_id: pendingPrivateFolder.id, p_vault: true });
         if (error) throw error;
-        if (!passwords || passwords.length === 0) { errorEl.textContent = 'No active passwords for this folder'; errorEl.style.display = 'block'; return; }
-        let passwordValid = false;
-        for (const pwd of passwords) {
-            if (pwd.expires_at && new Date(pwd.expires_at) < new Date()) continue;
-            const isValid = await PasswordUtils.verifyPassword(password, pwd.password_hash);
-            if (isValid) { passwordValid = true; break; }
-        }
-        if (passwordValid) { PasswordUtils.grantAccess(pendingPrivateFolder.id); closePasswordPrompt(); window.location.href = '?folder=' + pendingPrivateFolder.slug; }
-        else { errorEl.textContent = '❌ Invalid password'; errorEl.style.display = 'block'; inputEl.value = ''; inputEl.focus(); }
+        if (opened) { sessionStorage.setItem('folderItems:' + opened.folder_id, JSON.stringify(opened.items)); const slug = pendingPrivateFolder.slug; PasswordUtils.grantAccess(pendingPrivateFolder.id); closePasswordPrompt(); window.location.href = '?folder=' + slug; }
+        else { errorEl.textContent = '❌ Invalid or expired password'; errorEl.style.display = 'block'; inputEl.value = ''; inputEl.focus(); }
     } catch (error) { console.error('Error validating vault password:', error); errorEl.textContent = 'Error validating password'; errorEl.style.display = 'block'; }
 }
 

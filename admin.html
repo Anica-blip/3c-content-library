@@ -1,17 +1,18 @@
 <!DOCTYPE html>
+<!-- 3c-content-library/admin.html -->
 <html lang="en">
 <head>
     <!-- Auth guard — must be the very first scripts, before anything else,
          so the page stays hidden until a signed-in session is confirmed.
          Protects admin.html only; no other page on this domain loads this. -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="/js/vendor/supabase.min.js"></script>
     <script src="auth-guard.js"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3C Admin Panel - Enhanced</title>
     <link rel="icon" type="image/png" href="favicon1.png">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/js/vendor/supabase.min.js"></script>
     <script src="config.js"></script>
     <script src="r2-storage.js?v=3.3"></script>
     <script src="supabase-client.js"></script>
@@ -58,6 +59,7 @@
         <div class="section">
             <h2>☁️ Supabase Connection</h2>
             <div id="connectionAlert"></div>
+            <div id="savedAddresses" style="display:none;margin-bottom:12px;"></div>
             <div class="two-column">
                 <div class="form-group">
                     <label>Supabase URL</label>
@@ -434,6 +436,6 @@
     <script src="password-utils.js"></script>
     <!-- Vault Supabase client — must load before admin-core.js -->
     <script src="vault/vault-supabase-client.js"></script>
-    <script src="admin-core.js?v=3.7"></script>
+    <script src="admin-core.js?v=3.8"></script>
 </body>
 </html>

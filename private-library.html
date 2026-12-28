@@ -1,12 +1,13 @@
 <!DOCTYPE html>
+<!-- 3c-content-library/private-library.html -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3C Private Library</title>
     <link rel="icon" type="image/png" href="favicon1.png">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="/js/vendor/supabase.min.js"></script>
+    <script src="/js/vendor/pdf.min.js"></script>
     <script src="config.js"></script>
     <script src="supabase-client.js"></script>
     <script src="password-utils.js"></script>
@@ -1123,9 +1124,98 @@
         </div>
     </div>
     
+    <script>
+        // Login prompt functions
+        function showLoginPrompt() {
+            document.getElementById('loginPromptModal').style.display = 'flex';
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+
+        function closeLoginPrompt() {
+            document.getElementById('loginPromptModal').style.display = 'none';
+            window.location.href = 'library.html';
+        }
+
+        function showLoginForm() {
+            document.getElementById('loginPromptModal').style.display = 'none';
+            document.getElementById('loginFormModal').style.display = 'flex';
+        }
+
+        function closeLoginForm() {
+            document.getElementById('loginFormModal').style.display = 'none';
+            document.getElementById('loginPromptModal').style.display = 'flex';
+        }
+
+        async function submitLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorEl = document.getElementById('loginError');
+            
+            if (!email || !password) {
+                errorEl.textContent = 'Please enter both email and password';
+                errorEl.style.display = 'block';
+                return;
+            }
+            
+            try {
+                // The database checks the password and returns the folder's content
+                const { data: opened, error } = await supabaseClient.client
+                    .rpc('open_private_folder', { p_password: password, p_identifier: email });
+                
+                if (error || !opened) {
+                    errorEl.textContent = 'Invalid email or password, or the password has expired';
+                    errorEl.style.display = 'block';
+                    return;
+                }
+                
+                // Grant access to the folder for this browser tab
+                sessionStorage.setItem('folderItems:' + opened.folder_id, JSON.stringify(opened.items));
+                PasswordUtils.grantAccess(opened.folder_id);
+                
+                // Set authentication timestamp for session tracking
+                sessionStorage.setItem('authTimestamp', Date.now().toString());
+                
+                // Close the login modal
+                document.getElementById('loginFormModal').style.display = 'none';
+                
+                // Success - reload page to show folders
+                window.location.reload();
+            } catch (error) {
+                console.error('Login error:', error);
+                errorEl.textContent = 'Login failed. Please try again.';
+                errorEl.style.display = 'block';
+            }
+        }
+        
+        // Logout handler
+        async function handleLogout() {
+            try {
+                PasswordUtils.clearAccess();
+                sessionStorage.removeItem('authTimestamp');
+                // Return to private library main page with login prompt
+                window.location.href = 'private-library.html';
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+
+        // Update header buttons based on auth state
+        function updateHeaderButtons(isAuthenticated) {
+            const loginBtn = document.getElementById('loginBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            
+            if (isAuthenticated) {
+                if (loginBtn) loginBtn.style.display = 'none';
+                if (logoutBtn) logoutBtn.style.display = 'flex';
+            } else {
+                if (loginBtn) loginBtn.style.display = 'flex';
+                if (logoutBtn) logoutBtn.style.display = 'none';
+            }
+        }
+    </script>
     <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
         // PDF.js setup
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/js/vendor/pdf.worker.min.js';
         
         let library = { folders: [], content: [] };
         let currentFolder = null;
@@ -1656,6 +1746,7 @@
         
         function showViewer(content, pdfOnlyMode = false) {
             currentContent = content;
+            supabaseClient.incrementViewCount(content.id);
             
             let viewerHtml = '';
             
@@ -1821,6 +1912,7 @@
         }
         
         async function openPDFModal(pdfUrl, title, contentId = null) {
+            openPdfId = contentId;
             document.getElementById('pdfModal').classList.add('active');
             document.getElementById('pdfTitle').textContent = title;
             document.getElementById('pdfViewerContainer').innerHTML = '<p style="color: white; text-align: center;">Loading PDF...</p>';
@@ -1959,7 +2051,18 @@
             }
         }
         
+        let openPdfId = null;
+
+        // The furthest page the reader had on screen
+        function pageReached() {
+            const container = document.getElementById('pdfViewerContainer');
+            const bottom = Math.min(container.getBoundingClientRect().bottom, window.innerHeight);
+            const seen = [...container.getElementsByClassName('pdf-page')].filter(page => page.getBoundingClientRect().top < bottom).length;
+            return Math.max(seen, currentPageNum);
+        }
+
         function closePDFModal() {
+            if (pdfDoc && openPdfId) supabaseClient.updateLastPage(openPdfId, pageReached());
             document.getElementById('pdfModal').classList.remove('active');
             pdfDoc = null;
         }
@@ -2315,98 +2418,3 @@
     <script src="cookie-banner.js"></script>
 </body>
 </html>
-    <script>
-        // Login prompt functions
-        function showLoginPrompt() {
-            document.getElementById('loginPromptModal').style.display = 'flex';
-            document.getElementById('loadingOverlay').style.display = 'none';
-        }
-
-        function closeLoginPrompt() {
-            document.getElementById('loginPromptModal').style.display = 'none';
-            window.location.href = 'library.html';
-        }
-
-        function showLoginForm() {
-            document.getElementById('loginPromptModal').style.display = 'none';
-            document.getElementById('loginFormModal').style.display = 'flex';
-        }
-
-        function closeLoginForm() {
-            document.getElementById('loginFormModal').style.display = 'none';
-            document.getElementById('loginPromptModal').style.display = 'flex';
-        }
-
-        async function submitLogin() {
-            const email = document.getElementById('loginEmail').value.trim();
-            const password = document.getElementById('loginPassword').value;
-            const errorEl = document.getElementById('loginError');
-            
-            if (!email || !password) {
-                errorEl.textContent = 'Please enter both email and password';
-                errorEl.style.display = 'block';
-                return;
-            }
-            
-            try {
-                // Verify password against folder_passwords table
-                const passwordHash = await PasswordUtils.hashPassword(password);
-                
-                const { data: passwordData, error } = await supabaseClient.client
-                    .from('folder_passwords')
-                    .select('*')
-                    .eq('user_identifier', email)
-                    .eq('password_hash', passwordHash)
-                    .eq('is_active', true)
-                    .single();
-                
-                if (error || !passwordData) {
-                    errorEl.textContent = 'Invalid email or password';
-                    errorEl.style.display = 'block';
-                    return;
-                }
-                
-                // Check if password is expired
-                if (passwordData.expires_at && new Date(passwordData.expires_at) < new Date()) {
-                    errorEl.textContent = 'Password has expired. Please contact admin.';
-                    errorEl.style.display = 'block';
-                    return;
-                }
-                
-                // Grant access to the folder
-                PasswordUtils.grantAccess(passwordData.folder_id);
-                
-                // Set authentication timestamp for session tracking
-                sessionStorage.setItem('authTimestamp', Date.now().toString());
-                
-                // Close the login modal
-                document.getElementById('loginFormModal').style.display = 'none';
-                
-                // Success - reload page to show folders
-                window.location.reload();
-            } catch (error) {
-                console.error('Login error:', error);
-                errorEl.textContent = 'Login failed. Please try again.';
-                errorEl.style.display = 'block';
-            }
-        }
-        
-        // Logout handler
-        async function handleLogout() {
-            try {
-                PasswordUtils.clearAccess();
-                sessionStorage.removeItem('authTimestamp');
-                // Return to private library main page with login prompt
-                window.location.href = 'private-library.html';
-            } catch (error) {
-                console.error('Logout error:', error);
-            }
-        }
-
-        // Update header buttons based on auth state
-        function updateHeaderButtons(isAuthenticated) {
-            const loginBtn = document.getElementById('loginBtn');
-            const logoutBtn = document.getElementById('logoutBtn');
-            
-            if (isAuthenticated) {
-                if (loginBtn) loginBtn.style.display = 'none';
