@@ -1,7 +1,7 @@
 // 3c-content-library/pdf-viewer-enhanced.js
 /**
  * Enhanced PDF Viewer with Link Detection
- * Designed & built with ❤️ by Claude (Anthropic) × Chef Anica · 3C Thread To Success Cooking Lab
+ * Designed and Built with ❤️ by Claude (Anthropic) × Chef Anica · 3C Thread To Success™ Cooking Lab
  */
 
 // ==================== WATERMARK ====================
@@ -12,7 +12,7 @@
         const bar = document.createElement('div');
         bar.id = 'claudeWatermark';
         bar.style.cssText = 'background:rgba(10,14,39,0.9);border-bottom:1px solid rgba(155,89,182,0.15);padding:4px 16px;text-align:right;font-size:10px;color:rgba(155,89,182,0.6);letter-spacing:0.3px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;';
-        bar.innerHTML = 'Designed &amp; built with ❤️ by <a href="https://www.anthropic.com" target="_blank" rel="noopener" style="color:rgba(192,132,252,0.7);text-decoration:none;">Claude</a> (Anthropic) × Chef Anica · <span style="opacity:0.7;">3C Thread To Success Cooking Lab 🧪👨‍🍳</span>';
+        bar.innerHTML = 'Designed and Built with ❤️ by <a href="https://www.anthropic.com" target="_blank" rel="noopener" style="color:rgba(192,132,252,0.7);text-decoration:none;">Claude</a> (Anthropic) × Chef Anica · <span style="opacity:0.7;">3C Thread To Success™ Cooking Lab 🧪👨‍🍳</span>';
         document.body.insertBefore(bar, document.body.firstChild);
     };
     if (document.readyState === 'loading') {

@@ -397,9 +397,6 @@ user_interactions (one row per view)
 │   └── chat/                       # Drop In chat and reviews admin pages
 ├── build-kit/                      # Build Kit page and its admin page
 │
-├── .github/
-│   └── workflows/
-│       └── cloudflare-pages.yml    # GitHub Action; currently fails (the site is deployed by Cloudflare)
 │
 ├── js/vendor/                      # Self-hosted libraries, with their licences
 ├── supabase/migrations/            # Database changes, with rollbacks
